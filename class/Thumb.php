@@ -9,6 +9,7 @@ final class Thumb
 {
     const MAX_HTML = 524288; // 只處理前 512 KB
     const MAX_WIDTH = 480;
+    const MAX_TITLE = 200; // 網頁標題字數上限
     const MAX_PIXELS = 25000000; // 寬×高上限，超過不解碼
 
     /** 測試用：false 時 normalize 一律走退回路徑 */
@@ -141,6 +142,62 @@ final class Thumb
         }
     }
 
+    /**
+     * 由 HTML 取網頁標題：og:title 優先，其次 <title>。
+     * 解 HTML 實體、合併連續空白、去頭尾空白，超過 200 字截斷；都沒有回空字串。
+     */
+    public static function pageTitle(string $html): string
+    {
+        $html = substr($html, 0, self::MAX_HTML);
+        if (trim($html) === '') {
+            return '';
+        }
+        $raw = '';
+        // og:title：屬性順序不拘（property/name 與 content 可能顛倒）
+        if (preg_match_all('/<meta\b[^>]*>/i', $html, $tags)) {
+            foreach ($tags[0] as $tag) {
+                $attrs = [];
+                if (preg_match_all('/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))/', $tag, $am, PREG_SET_ORDER)) {
+                    foreach ($am as $a) {
+                        $name = strtolower($a[1]);
+                        if (!isset($attrs[$name])) {
+                            $attrs[$name] = $a[2] . ($a[3] ?? '') . ($a[4] ?? '');
+                        }
+                    }
+                }
+                $key = strtolower(trim(($attrs['property'] ?? '') . ' ' . ($attrs['name'] ?? '')));
+                if (!in_array('og:title', preg_split('/\s+/', $key), true)) {
+                    continue;
+                }
+                if (trim((string) ($attrs['content'] ?? '')) !== '') {
+                    $raw = (string) $attrs['content'];
+                    break;
+                }
+            }
+        }
+        if ($raw === '' && preg_match('/<title\b[^>]*>(.*?)<\/title\s*>/is', $html, $m)) {
+            $raw = $m[1];
+        }
+        if ($raw === '') {
+            return '';
+        }
+        if (function_exists('mb_check_encoding') && !mb_check_encoding($raw, 'UTF-8')) {
+            $raw = function_exists('mb_convert_encoding') ? (string) @mb_convert_encoding($raw, 'UTF-8', 'BIG5') : '';
+            if (!mb_check_encoding($raw, 'UTF-8')) {
+                return '';
+            }
+        }
+        $t = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $t = trim((string) preg_replace('/\s+/u', ' ', $t));
+        if ($t === '') {
+            return '';
+        }
+        if (function_exists('mb_substr')) {
+            return mb_substr($t, 0, self::MAX_TITLE, 'UTF-8');
+        }
+        return implode('', array_slice(preg_split('//u', $t, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TITLE));
+    }
+
     /** 以實際內容判斷圖片格式；只收 JPEG/PNG/GIF/WebP/ICO */
     public static function detectImage(string $bytes): ?array
     {
@@ -259,15 +316,16 @@ final class Thumb
 
     /**
      * 擷取網頁代表圖並存進縮圖目錄。
-     * 回傳 ['ok'=>bool,'name'=>string,'reason'=>string]；reason 只會是
+     * 回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'title'=>string]；title 為已抓到頁面的網頁標題，否則空字串（失敗時也會帶）。reason 只會是
      * blocked_address／too_many_redirects／timeout／too_large／no_candidate／not_image／write_failed 或空字串。
      */
     public static function capture(string $url): array
     {
         self::$deadline = microtime(true) + self::TOTAL_TIMEOUT;
         $url = trim($url);
-        $fail = static function (string $r): array {
-            return ['ok' => false, 'name' => '', 'reason' => $r];
+        $title = '';
+        $fail = static function (string $r) use (&$title): array {
+            return ['ok' => false, 'name' => '', 'reason' => $r, 'title' => $title];
         };
         if (!preg_match('#^https?://#i', $url)) {
             return $fail('blocked_address');
@@ -279,6 +337,7 @@ final class Thumb
         if ($page['ok']) {
             $html = $page['body'];
             $pageBase = $page['final_url'] ?? $url;
+            $title = self::pageTitle($html);
         } elseif ($page['reason'] === 'timeout' && microtime(true) >= self::$deadline) {
             return $fail('timeout');
         }
@@ -311,7 +370,7 @@ final class Thumb
             if (@file_put_contents(Storage::thumbDir() . '/' . $name, $n['bytes']) === false) {
                 return $fail('write_failed');
             }
-            return ['ok' => true, 'name' => $name, 'reason' => ''];
+            return ['ok' => true, 'name' => $name, 'reason' => '', 'title' => $title];
         }
         return $fail($last);
     }

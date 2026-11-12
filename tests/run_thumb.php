@@ -374,6 +374,38 @@ check('normalize oversized returns original bytes', $hdr(20000, 20000), Thumb::n
 $allowed = ['', 'blocked_address', 'too_many_redirects', 'timeout', 'too_large', 'no_candidate', 'not_image', 'write_failed'];
 check('reason in allowed set', true, in_array(Thumb::capture('http://10.1.1.1/')['reason'], $allowed, true));
 
+// ---- pageTitle ----
+check('title og first', 'OG 標題', Thumb::pageTitle('<head><title>普通標題</title><meta property="og:title" content="OG 標題"></head>'));
+check('title og reversed attrs', 'OG 標題', Thumb::pageTitle('<meta content="OG 標題" property="og:title"><title>普通</title>'));
+check('title og via name attr', 'N', Thumb::pageTitle("<meta name='og:title' content='N'>"));
+check('title only title', '只有 title', Thumb::pageTitle('<html><head><TITLE>只有 title</TITLE></head></html>'));
+check('title none', '', Thumb::pageTitle('<html><head></head><body>x</body></html>'));
+check('title empty html', '', Thumb::pageTitle(''));
+check('title empty og falls to title', 'T', Thumb::pageTitle('<meta property="og:title" content="  "><title>T</title>'));
+check('title entity amp', 'A & B "C"', Thumb::pageTitle('<title>A &amp; B &quot;C&quot;</title>'));
+check('title og entity', "Tom's <x>", Thumb::pageTitle('<meta property="og:title" content="Tom&#39;s &lt;x&gt;">'));
+check('title collapse ws', 'a b c', Thumb::pageTitle("<title>\n  a \t b\r\n c  </title>"));
+check('title truncate 200', str_repeat('字', 200), Thumb::pageTitle('<title>' . str_repeat('字', 250) . '</title>'));
+check('title exactly 200 kept', str_repeat('a', 200), Thumb::pageTitle('<title>' . str_repeat('a', 200) . '</title>'));
+
+// capture 回傳 title（注入抓取器）
+$table = [
+    'example.org/t' => ['status' => 200, 'body' => $html('<title>首頁 &amp; 公告</title><meta property="og:image" content="/i.png">')],
+    'example.org/i.png' => ['status' => 200, 'body' => $png1],
+];
+$r = Thumb::capture('https://example.org/t');
+check('capture returns title', '首頁 & 公告', $r['title'] ?? null);
+check('capture title keeps other keys', true, $r['ok'] && array_key_exists('name', $r) && $r['reason'] === '');
+if (!empty($r['name'])) {
+    @unlink(Storage::thumbDir() . '/' . $r['name']);
+}
+$table = ['example.org/t2' => ['status' => 200, 'body' => $html('<title>失敗仍帶標題</title>')]];
+$r = Thumb::capture('https://example.org/t2');
+check('capture failure still carries title', ['not_image', '失敗仍帶標題'], [$r['reason'], $r['title']]);
+$table = ['example.org/t3' => ['status' => 404]];
+check('capture page 404 title empty', '', Thumb::capture('https://example.org/t3')['title']);
+check('capture blocked title empty', '', Thumb::capture('http://10.1.1.1/')['title']);
+
 // 清理並還原預設實作
 foreach (glob($tmpRoot . '/thumbs/{,.}*', GLOB_BRACE) ?: [] as $f) {
     if (is_file($f)) {
@@ -390,7 +422,7 @@ Thumb::$fetcher = null;
 
 // 真實預設實作：連 127.0.0.1 與內網必須被擋（這本身就是要驗的）
 $r = Thumb::capture('http://127.0.0.1/');
-check('default impl loopback blocked', ['ok' => false, 'name' => '', 'reason' => 'blocked_address'], $r);
+check('default impl loopback blocked', ['ok' => false, 'name' => '', 'reason' => 'blocked_address', 'title' => ''], $r);
 check('default impl ipv6 loopback blocked', 'blocked_address', Thumb::capture('http://[::1]/')['reason']);
 check('default impl metadata ip blocked', 'blocked_address', Thumb::capture('http://169.254.169.254/latest/meta-data/')['reason']);
 check('default impl localhost blocked', 'blocked_address', Thumb::capture('http://localhost/')['reason']);
