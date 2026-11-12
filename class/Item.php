@@ -1,0 +1,307 @@
+<?php
+
+namespace XoopsModules\Nkfish_tab;
+
+/**
+ * 項目管理（後台）。validate、acceptUpload 不碰資料庫（acceptUpload 只碰檔案系統，且移動檔案的函式由呼叫端傳入），可在 CLI 測試。
+ * 輸入陣列鍵：type（link／file）、title、description、url、sort、enabled、new_window。
+ * 檔案一律存 Storage::dir()，存放名由 Rules::newStoredName() 產生，刪除前一律檢查 Rules::isStoredName()。
+ */
+final class Item
+{
+    const TITLE_MAX = 200;
+    const TYPES = ['link', 'file'];
+
+    /**
+     * 驗證文字欄位，回傳錯誤碼陣列（空陣列表示通過）：
+     * type_invalid、title_required、title_too_long、url_invalid（只在 type=link 檢查）。
+     * 是否有上傳檔案不在這裡檢查（見 store／update）。
+     */
+    public static function validate(array $in): array
+    {
+        $errors = [];
+        $type = (string) ($in['type'] ?? '');
+        if (!in_array($type, self::TYPES, true)) {
+            $errors[] = 'type_invalid';
+        }
+        $len = mb_strlen(trim((string) ($in['title'] ?? '')), 'UTF-8');
+        if ($len < 1) {
+            $errors[] = 'title_required';
+        } elseif ($len > self::TITLE_MAX) {
+            $errors[] = 'title_too_long';
+        }
+        if ($type === 'link' && !Rules::validUrl((string) ($in['url'] ?? ''))) {
+            $errors[] = 'url_invalid';
+        }
+
+        return $errors;
+    }
+
+    /** 這個 $_FILES 欄位是否真的有選檔（沒選檔或格式不對都算沒有） */
+    public static function hasUpload(?array $file): bool
+    {
+        if (!is_array($file) || !isset($file['error']) || is_array($file['error'])) {
+            return false;
+        }
+
+        return (int) $file['error'] !== UPLOAD_ERR_NO_FILE;
+    }
+
+    /**
+     * 檢查並存放一個上傳檔。
+     * 正式呼叫：acceptUpload($_FILES['file'], 'is_uploaded_file', 'move_uploaded_file', $limit)。
+     * 測試時傳入替身（例如 fn($t) => is_file($t)、'copy' 或 'rename'），就能不經 HTTP 測試。
+     * 失敗一律不留下任何檔案。
+     *
+     * @param array    $file       $_FILES 單一欄位（name、tmp_name、size、error）
+     * @param callable $isUploaded fn(string $tmp): bool
+     * @param callable $mover      fn(string $tmp, string $dest): bool
+     * @param int      $limit      大小上限（位元組），<=0 表示不限
+     * @return array{ok:bool,error:string,stored:string,orig:string,size:int}
+     *   error：'none'（沒選檔）、'upload'（上傳錯誤或不是上傳來的檔）、'size'、'type'、'dir'、'move'；成功為 ''
+     */
+    public static function acceptUpload(array $file, callable $isUploaded, callable $mover, int $limit): array
+    {
+        $fail = static fn(string $e): array => ['ok' => false, 'error' => $e, 'stored' => '', 'orig' => '', 'size' => 0];
+
+        if (!self::hasUpload($file)) {
+            return $fail('none');
+        }
+        $err = (int) $file['error'];
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+            return $fail('size');
+        }
+        if ($err !== UPLOAD_ERR_OK) {
+            return $fail('upload');
+        }
+        $orig = basename(str_replace('\\', '/', (string) ($file['name'] ?? '')));
+        $ext = Rules::extOf($orig);
+        if (!Rules::allowedExt($ext)) {
+            return $fail('type');
+        }
+        $size = (int) ($file['size'] ?? 0);
+        if ($limit > 0 && $size > $limit) {
+            return $fail('size');
+        }
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        if ($tmp === '' || !$isUploaded($tmp)) {
+            return $fail('upload');
+        }
+        $dir = Storage::dir();
+        if (!Storage::ensureDir() || !is_writable($dir)) {
+            return $fail('dir');
+        }
+        $stored = Rules::newStoredName($ext);
+        if (!@$mover($tmp, $dir . '/' . $stored)) {
+            @unlink($dir . '/' . $stored);
+
+            return $fail('move');
+        }
+
+        return ['ok' => true, 'error' => '', 'stored' => $stored, 'orig' => mb_substr($orig, 0, 255, 'UTF-8'), 'size' => $size];
+    }
+
+    /** 刪除實體檔：名稱必須符合 Rules::isStoredName() 才 unlink */
+    public static function deleteStored(string $name): void
+    {
+        if ($name !== '' && Rules::isStoredName($name)) {
+            $path = Storage::dir() . '/' . $name;
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+    }
+
+    /** acceptUpload 的錯誤碼 → 本類別的錯誤碼 */
+    private static function uploadErrorCode(string $e): string
+    {
+        return [
+            'none' => 'file_required',
+            'type' => 'file_type',
+            'size' => 'file_size',
+            'upload' => 'file_upload',
+            'dir' => 'file_dir',
+            'move' => 'file_move',
+        ][$e] ?? 'file_upload';
+    }
+
+    private static function table(string $short): string
+    {
+        return $GLOBALS['xoopsDB']->prefix('nkfish_tab_' . $short);
+    }
+
+    private static function sortValue($v): int
+    {
+        return Rules::clampSort($v);
+    }
+
+    private static function defaultLimit(): int
+    {
+        return Rules::uploadLimit((string) ini_get('upload_max_filesize'), (string) ini_get('post_max_size'));
+    }
+
+    /** 某頁籤的全部項目（含停用），依 sort, item_id */
+    public static function all(int $tabId): array
+    {
+        $db = $GLOBALS['xoopsDB'];
+        $res = $db->queryF('SELECT * FROM `' . self::table('item') . '` WHERE `tab_id` = ' . (int) $tabId . ' ORDER BY `sort`, `item_id`');
+        $rows = [];
+        while ($res && ($r = $db->fetchArray($res))) {
+            $rows[] = [
+                'item_id' => (int) $r['item_id'],
+                'tab_id' => (int) $r['tab_id'],
+                'type' => (string) $r['type'],
+                'title' => (string) $r['title'],
+                'description' => (string) $r['description'],
+                'url' => (string) $r['url'],
+                'file_name' => (string) $r['file_name'],
+                'orig_name' => (string) $r['orig_name'],
+                'file_size' => (int) $r['file_size'],
+                'sort' => (int) $r['sort'],
+                'enabled' => (int) $r['enabled'],
+                'new_window' => (int) $r['new_window'],
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** 單一項目；查無回 null */
+    public static function find(int $id): ?array
+    {
+        $db = $GLOBALS['xoopsDB'];
+        $res = $db->queryF('SELECT * FROM `' . self::table('item') . '` WHERE `item_id` = ' . (int) $id);
+        $r = $res ? $db->fetchArray($res) : false;
+
+        return is_array($r) ? $r : null;
+    }
+
+    /**
+     * 新增項目。type=file 時必須有上傳。頁籤不存在回 errors=['tab_not_found']，不存檔。
+     * $isUploaded／$mover／$limit 省略時用正式的 is_uploaded_file／move_uploaded_file／php.ini 上限。
+     *
+     * @return array{ok:bool,errors:array,id:int}
+     */
+    public static function store(int $tabId, array $in, ?array $file = null, ?callable $isUploaded = null, ?callable $mover = null, ?int $limit = null, int $uid = 0): array
+    {
+        if (!Tab::find($tabId)) {
+            return ['ok' => false, 'errors' => ['tab_not_found'], 'id' => 0];
+        }
+        $errors = self::validate($in);
+        if ($errors) {
+            return ['ok' => false, 'errors' => $errors, 'id' => 0];
+        }
+        $isLink = $in['type'] === 'link';
+        $stored = '';
+        $orig = '';
+        $size = 0;
+        if (!$isLink) {
+            $up = self::acceptUpload($file ?? [], $isUploaded ?? 'is_uploaded_file', $mover ?? 'move_uploaded_file', $limit ?? self::defaultLimit());
+            if (!$up['ok']) {
+                return ['ok' => false, 'errors' => [self::uploadErrorCode($up['error'])], 'id' => 0];
+            }
+            $stored = $up['stored'];
+            $orig = $up['orig'];
+            $size = $up['size'];
+        }
+        $db = $GLOBALS['xoopsDB'];
+        $now = time();
+        $sql = 'INSERT INTO `' . self::table('item') . '` (`tab_id`, `type`, `title`, `description`, `url`, `file_name`, `orig_name`, `file_size`, `sort`, `enabled`, `new_window`, `uid`, `create_time`, `update_time`) VALUES ('
+            . (int) $tabId . ", '" . $in['type'] . "', '" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape((string) ($in['description'] ?? '')) . "', "
+            . "'" . $db->escape($isLink ? trim((string) $in['url']) : '') . "', '" . $db->escape($stored) . "', '" . $db->escape($orig) . "', " . $size . ', '
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['new_window']) ? 0 : 1) . ', '
+            . (int) $uid . ', ' . $now . ', ' . $now . ')';
+        if (!$db->queryF($sql)) {
+            self::deleteStored($stored);
+
+            return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
+        }
+
+        return ['ok' => true, 'errors' => [], 'id' => (int) $db->getInsertId()];
+    }
+
+    /**
+     * 修改項目。file：有上傳就換檔（新檔存好、資料庫更新成功後才刪舊檔），沒上傳保留原檔；
+     * 原本是連結改成 file 時必須有上傳。改成 link 時刪實體檔並清空 file_name／orig_name／file_size。
+     * 失敗一律不動原檔。
+     *
+     * @return array{ok:bool,errors:array,id:int} 項目不存在回 errors=['not_found']
+     */
+    public static function update(int $id, array $in, ?array $file = null, ?callable $isUploaded = null, ?callable $mover = null, ?int $limit = null): array
+    {
+        $cur = self::find($id);
+        if (!$cur) {
+            return ['ok' => false, 'errors' => ['not_found'], 'id' => (int) $id];
+        }
+        $errors = self::validate($in);
+        if ($errors) {
+            return ['ok' => false, 'errors' => $errors, 'id' => (int) $id];
+        }
+        $isLink = $in['type'] === 'link';
+        $oldName = (string) $cur['file_name'];
+        $stored = $oldName;
+        $orig = (string) $cur['orig_name'];
+        $size = (int) $cur['file_size'];
+        $newStored = '';
+        if ($isLink) {
+            $stored = '';
+            $orig = '';
+            $size = 0;
+        } elseif (self::hasUpload($file)) {
+            $up = self::acceptUpload($file, $isUploaded ?? 'is_uploaded_file', $mover ?? 'move_uploaded_file', $limit ?? self::defaultLimit());
+            if (!$up['ok']) {
+                return ['ok' => false, 'errors' => [self::uploadErrorCode($up['error'])], 'id' => (int) $id];
+            }
+            $newStored = $stored = $up['stored'];
+            $orig = $up['orig'];
+            $size = $up['size'];
+        } elseif ($cur['type'] !== 'file' || $oldName === '') {
+            return ['ok' => false, 'errors' => ['file_required'], 'id' => (int) $id];
+        }
+        $db = $GLOBALS['xoopsDB'];
+        $sql = 'UPDATE `' . self::table('item') . "` SET `type` = '" . $in['type'] . "', `title` = '" . $db->escape(trim((string) $in['title'])) . "', "
+            . "`description` = '" . $db->escape((string) ($in['description'] ?? '')) . "', "
+            . "`url` = '" . $db->escape($isLink ? trim((string) $in['url']) : '') . "', "
+            . "`file_name` = '" . $db->escape($stored) . "', `orig_name` = '" . $db->escape($orig) . "', `file_size` = " . $size . ', '
+            . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
+            . ', `new_window` = ' . (empty($in['new_window']) ? 0 : 1) . ', `update_time` = ' . time()
+            . ' WHERE `item_id` = ' . (int) $id;
+        if (!$db->queryF($sql)) {
+            self::deleteStored($newStored);
+
+            return ['ok' => false, 'errors' => ['db_error'], 'id' => (int) $id];
+        }
+        if ($oldName !== '' && $oldName !== $stored) {
+            self::deleteStored($oldName);
+        }
+
+        return ['ok' => true, 'errors' => [], 'id' => (int) $id];
+    }
+
+    /** 某頁籤的項目列表批次儲存排序與啟用；只更新有變動的列（含 update_time），回傳更新筆數 */
+    public static function bulkSave(int $tabId, array $sort, array $enabled): int
+    {
+        $db = $GLOBALS['xoopsDB'];
+        $res = $db->queryF('SELECT `item_id`, `sort`, `enabled` FROM `' . self::table('item') . '` WHERE `tab_id` = ' . (int) $tabId);
+        $current = [];
+        while ($res && ($r = $db->fetchArray($res))) {
+            $current[(int) $r['item_id']] = ['sort' => (int) $r['sort'], 'enabled' => (int) $r['enabled']];
+        }
+        $n = 0;
+        foreach (Bulk::plan($current, $sort, $enabled) as $id => $v) {
+            $sql = 'UPDATE `' . self::table('item') . '` SET `sort` = ' . (int) $v['sort'] . ', `enabled` = ' . (int) $v['enabled']
+                . ', `update_time` = ' . time() . ' WHERE `item_id` = ' . (int) $id . ' AND `tab_id` = ' . (int) $tabId;
+            if ($db->queryF($sql)) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /** 刪除項目與其實體檔；項目不存在回 false */
+    public static function destroy(int $id): bool
+    {
+        return Cascade::deleteItems('`item_id` = ' . (int) $id) > 0;
+    }
+}

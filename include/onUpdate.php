@@ -1,0 +1,34 @@
+<?php
+// 更新時執行的函式。函式名稱格式：xoops_module_update_<模組資料夾>
+
+use XoopsModules\Nkfish_tab\Storage;
+use XoopsModules\Nkfish_tab\Update;
+
+if (!class_exists('XoopsModules\Nkfish_tab\Update') || !class_exists('XoopsModules\Nkfish_tab\Storage')) {
+    require dirname(__DIR__) . '/preloads/autoloader.php';
+}
+
+// // 更新前（需要時取消註解）
+// function xoops_module_pre_update_nkfish_tab(\XoopsModule $module, $old_version)
+// {
+//     return true;
+// }
+
+// 更新後
+function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
+{
+    // 頁籤通關密碼欄位：欄位不存在才補，既有資料保留
+    if (Update::chk_1() && !Update::go_1($module)) {
+        return false;
+    }
+
+    // 日後新增調整時，寫成 Update::chk_N() / go_N()，在此依序呼叫：
+    // if (Update::chk_2() && !Update::go_2($module)) {
+    //     return false;
+    // }
+
+    // 補建檔案目錄與保護檔（只補缺的，既有資料與檔案保留）。失敗不擋升級，上傳時還會再試
+    Storage::ensureDir();
+
+    return true;
+}

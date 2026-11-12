@@ -1,0 +1,42 @@
+CREATE TABLE `nkfish_tab_zone` (
+  `zone_id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '專區編號',
+  `title` varchar(100) NOT NULL DEFAULT '' COMMENT '專區名稱',
+  `description` text COMMENT '專區說明',
+  `pass_hash` varchar(255) NOT NULL DEFAULT '' COMMENT '通關密碼雜湊，空字串表示不需密碼',
+  `sort` smallint(6) NOT NULL DEFAULT 0 COMMENT '排序',
+  `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否啟用',
+  `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '建立時間',
+  `update_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '更新時間',
+  PRIMARY KEY (`zone_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `nkfish_tab_tab` (
+  `tab_id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '頁籤編號',
+  `zone_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '所屬專區',
+  `title` varchar(100) NOT NULL DEFAULT '' COMMENT '頁籤名稱',
+  `pass_hash` varchar(255) NOT NULL DEFAULT '' COMMENT '頁籤通關密碼雜湊，空字串表示不需密碼',
+  `sort` smallint(6) NOT NULL DEFAULT 0 COMMENT '排序',
+  `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否啟用',
+  PRIMARY KEY (`tab_id`),
+  KEY `zone_id` (`zone_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `nkfish_tab_item` (
+  `item_id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '項目編號',
+  `tab_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '所屬頁籤',
+  `type` varchar(10) NOT NULL DEFAULT 'link' COMMENT '類型：link 或 file',
+  `title` varchar(200) NOT NULL DEFAULT '' COMMENT '項目名稱',
+  `description` text COMMENT '項目說明',
+  `url` varchar(1000) NOT NULL DEFAULT '' COMMENT '連結網址',
+  `file_name` varchar(64) NOT NULL DEFAULT '' COMMENT '儲存檔名',
+  `orig_name` varchar(255) NOT NULL DEFAULT '' COMMENT '原始檔名',
+  `file_size` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '檔案大小（位元組）',
+  `sort` smallint(6) NOT NULL DEFAULT 0 COMMENT '排序',
+  `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否啟用',
+  `new_window` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否另開視窗',
+  `uid` mediumint(8) unsigned NOT NULL DEFAULT 0 COMMENT '建立者',
+  `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '建立時間',
+  `update_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '更新時間',
+  PRIMARY KEY (`item_id`),
+  KEY `tab_id` (`tab_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

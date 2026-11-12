@@ -1,0 +1,13 @@
+<?php
+xoops_loadLanguage('modinfo_common', 'tadtools');
+
+define('_MI_NKFISH_TAB_NAME', '分類連結專區');
+define('_MI_NKFISH_TAB_DESC', '學校網站對外連結與檔案的分類管理（專區、頁籤、通關密碼）');
+define('_MI_NKFISH_TAB_ADMENU1', '專區總覽');
+define('_MI_NKFISH_TAB_ADMENU1_DESC', '專區總覽與專區工作台');
+define('_MI_NKFISH_TAB_LOCK_ENABLED', '密碼輸錯時是否鎖定');
+define('_MI_NKFISH_TAB_LOCK_ENABLED_DESC', '全模組共用，所有專區都套用同一組設定。選「否」則不鎖定，但每次輸錯仍固定延遲 1 秒才回應。');
+define('_MI_NKFISH_TAB_LOCK_ATTEMPTS', '連續輸錯幾次就鎖定（1–99）');
+define('_MI_NKFISH_TAB_LOCK_ATTEMPTS_DESC', '全模組共用。超出 1–99 的值會以最接近的邊界計算。每次輸錯固定延遲 1 秒。');
+define('_MI_NKFISH_TAB_LOCK_MINUTES', '鎖定幾分鐘（1–1440）');
+define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', '全模組共用。超出 1–1440 的值會以最接近的邊界計算。');

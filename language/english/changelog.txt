@@ -1,0 +1,12 @@
+Categorized Links 1.0.0 (released 2026/11/12)
+=============================================
+1. Three-level management of zones, tabs and items: create, edit and delete in the admin area; deleting a parent also deletes its children and uploaded files
+2. Items are either external links (http/https only, optional new window) or uploaded files (common document and image types)
+3. The admin area is now a zone overview plus a zone workspace: click a zone name to open its workspace, switch zones from the drop-down at the top right, manage tabs on the left (quick add, collapsed-by-default sort panel) and links and uploaded files on the right, and return to the same tab after every change; sort numbers and enabled flags can be changed for a whole zone, tab or item list at once
+4. Front-end zone list and tabbed zone page that remembers the last opened tab
+5. Zones can have a passcode (stored hashed); after entering it once, visitors are not asked again in the same browsing session; changing the passcode asks again; module administrators never need it
+6. Preferences decide whether wrong passcodes lock the form, after how many attempts and for how many minutes; every wrong passcode waits 1 second
+7. Uploaded files are stored outside the web root and served only by the download script; files in a passcode zone cannot be downloaded before passing
+8. Site search covers only zones and tabs without a passcode
+9. Each tab can have its own passcode: independent of the zone passcode, both are required when both are set; visitors stay on the tab after entering it; wrong attempts are counted separately for zones and tabs but share the same preferences; files in a locked tab are protected too
+10. Upgrading from an earlier test version automatically adds the tab passcode column

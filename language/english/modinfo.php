@@ -1,0 +1,13 @@
+<?php
+xoops_loadLanguage('modinfo_common', 'tadtools');
+
+define('_MI_NKFISH_TAB_NAME', 'Categorized Links');
+define('_MI_NKFISH_TAB_DESC', 'Categorized management of the school website external links and files (zones, tabs, passcodes)');
+define('_MI_NKFISH_TAB_ADMENU1', 'Zone overview');
+define('_MI_NKFISH_TAB_ADMENU1_DESC', 'Zone overview and zone workspace');
+define('_MI_NKFISH_TAB_LOCK_ENABLED', 'Lock out after wrong passcodes');
+define('_MI_NKFISH_TAB_LOCK_ENABLED_DESC', 'Shared by the whole module (all zones). When set to No there is no lockout, but every wrong passcode is still delayed by a fixed 1 second.');
+define('_MI_NKFISH_TAB_LOCK_ATTEMPTS', 'Wrong attempts before lockout (1-99)');
+define('_MI_NKFISH_TAB_LOCK_ATTEMPTS_DESC', 'Shared by the whole module. Values outside 1-99 are treated as the nearest bound. Every wrong passcode is delayed by a fixed 1 second.');
+define('_MI_NKFISH_TAB_LOCK_MINUTES', 'Lockout duration in minutes (1-1440)');
+define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', 'Shared by the whole module. Values outside 1-1440 are treated as the nearest bound.');

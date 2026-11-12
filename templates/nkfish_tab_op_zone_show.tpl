@@ -1,0 +1,100 @@
+<{* 專區頁。變數：zone（zone_id, title, description, has_pass）、can_view、tabs（tab_id, title, locked, error, token_html, items[]）、active_tab（網址指定且有效的 tab_id，0 = 未指定） *}>
+<div class="ntb-zone-head">
+    <h2 class="ntb-zone-h"><{$zone.title|escape}><{if $zone.has_pass}> <span class="ntb-lock"><span aria-hidden="true">&#128274;</span> <{$smarty.const._MD_NKFISH_TAB_NEED_PASS}></span><{/if}></h2>
+    <{if $zone.description}><p class="ntb-muted"><{$zone.description|escape|nl2br}></p><{/if}>
+    <a href="index.php" class="ntb-btn ntb-btn-secondary"><{$smarty.const._MD_NKFISH_TAB_BACK_TO_LIST}></a>
+</div>
+
+<{if $can_view}>
+    <{if $tabs}>
+    <div class="ntb-tabs" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id|intval}>" data-active-tab="<{$active_tab|default:0|intval}>">
+        <div class="ntb-tabbar" role="tablist">
+            <{foreach from=$tabs item=t}>
+                <button type="button" class="ntb-tab-btn" role="tab" data-tab="<{$t.tab_id|intval}>"><{$t.title|escape}><{if $t.locked}> <span class="ntb-lock" title="<{$smarty.const._MD_NKFISH_TAB_NEED_PASS}>"><span aria-hidden="true">&#128274;</span></span><{/if}></button>
+            <{/foreach}>
+        </div>
+        <{foreach from=$tabs item=t}>
+        <div class="ntb-tabpanel" role="tabpanel" data-panel="<{$t.tab_id|intval}>">
+            <h4 class="ntb-panel-title"><{$t.title|escape}></h4>
+            <{if $t.locked}>
+                <form class="ntb-pass-form ntb-tab-pass-form" action="index.php" method="post">
+                    <{if $t.error}><div class="alert alert-danger" role="alert"><{$t.error|escape}></div><{/if}>
+                    <p><label for="ntb-tab-passcode-<{$t.tab_id|intval}>"><{$smarty.const._MD_NKFISH_TAB_TAB_PASS_LABEL|replace:'%s':$t.title|escape}></label></p>
+                    <p><input type="password" id="ntb-tab-passcode-<{$t.tab_id|intval}>" name="passcode" class="form-control" autocomplete="current-password" required></p>
+                    <input type="hidden" name="op" value="tab_pass">
+                    <input type="hidden" name="zone_id" value="<{$zone.zone_id|intval}>">
+                    <input type="hidden" name="tab_id" value="<{$t.tab_id|intval}>">
+                    <{$t.token_html}>
+                    <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._MD_NKFISH_TAB_PASS_SUBMIT}></button>
+                </form>
+            <{elseif $t.items}>
+                <ul class="ntb-items">
+                    <{foreach from=$t.items item=i}>
+                        <li class="ntb-item ntb-item-<{$i.type|escape}>">
+                            <{if $i.type == 'file'}>
+                                <a class="ntb-item-link" href="<{$i.download_url|escape}>"><{$i.title|escape}></a>
+                                <span class="ntb-file-meta"><{$i.orig_name|escape}>（<{$i.size_label|escape}>）</span>
+                            <{elseif $i.url}>
+                                <a class="ntb-item-link" href="<{$i.url|escape}>"<{if $i.new_window}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a>
+                            <{else}>
+                                <span class="ntb-item-link"><{$i.title|escape}></span>
+                            <{/if}>
+                            <{if $i.description}><div class="ntb-item-desc"><{$i.description|escape|nl2br}></div><{/if}>
+                        </li>
+                    <{/foreach}>
+                </ul>
+            <{else}>
+                <p class="ntb-muted ntb-tab-empty"><{$smarty.const._MD_NKFISH_TAB_TAB_EMPTY}></p>
+            <{/if}>
+        </div>
+        <{/foreach}>
+    </div>
+    <script>
+    (function () {
+      var root = document.getElementById('ntb-zone');
+      if (!root) { return; }
+      var KEY = root.getAttribute('data-storage-key');
+      var btns = root.querySelectorAll('.ntb-tab-btn');
+      var panels = root.querySelectorAll('.ntb-tabpanel');
+      if (!btns.length) { return; }
+      var tabs = [];
+      for (var i = 0; i < btns.length; i++) { tabs.push(btns[i].getAttribute('data-tab')); }
+      function show(name) {
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute('data-tab') === name;
+          btns[i].classList.toggle('is-active', on);
+          btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        for (var j = 0; j < panels.length; j++) {
+          panels[j].classList.toggle('is-active', panels[j].getAttribute('data-panel') === name);
+        }
+      }
+      var saved = null;
+      try { saved = window.localStorage.getItem(KEY); } catch (e) { saved = null; }
+      root.classList.add('ntb-js');
+      var wanted = root.getAttribute('data-active-tab');
+      // 優先順序：網址指定的頁籤 > 瀏覽器記住的頁籤 > 第一個
+      show(wanted && tabs.indexOf(wanted) !== -1 ? wanted : (saved && tabs.indexOf(saved) !== -1 ? saved : tabs[0]));
+      for (var k = 0; k < btns.length; k++) {
+        btns[k].addEventListener('click', function () {
+          var name = this.getAttribute('data-tab');
+          show(name);
+          try { window.localStorage.setItem(KEY, name); } catch (e) { /* 無法記住就算了 */ }
+        });
+      }
+    })();
+    </script>
+    <{else}>
+        <div class="alert alert-info"><{$smarty.const._MD_NKFISH_TAB_NO_TABS}></div>
+    <{/if}>
+<{else}>
+    <form class="ntb-pass-form" action="index.php" method="post">
+        <{if $gate_error}><div class="alert alert-danger" role="alert"><{$gate_error|escape}></div><{/if}>
+        <p><label for="ntb-passcode"><{$smarty.const._MD_NKFISH_TAB_PASS_LABEL}></label></p>
+        <p><input type="password" id="ntb-passcode" name="passcode" class="form-control" autocomplete="current-password" required></p>
+        <input type="hidden" name="op" value="zone_pass">
+        <input type="hidden" name="zone_id" value="<{$zone.zone_id|intval}>">
+        <{$token_html}>
+        <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._MD_NKFISH_TAB_PASS_SUBMIT}></button>
+    </form>
+<{/if}>
