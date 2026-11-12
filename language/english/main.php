@@ -18,3 +18,5 @@ define('_MD_NKFISH_TAB_TAB_PASS_LOCKED', 'Too many wrong attempts for "%s". Plea
 define('_MD_NKFISH_TAB_TAB_PASS_TOKEN_ERROR', 'The form for "%s" expired or is invalid. Please try again');
 define('_MD_NKFISH_TAB_TAB_PASS_LABEL', 'This tab needs a passcode. Enter the passcode for "%s"');
 define('_MD_NKFISH_TAB_NEED_PASS_SR', '(passcode required)');
+
+define('_MD_NKFISH_TAB_RECOMMENDER', 'Recommended by: ');

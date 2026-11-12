@@ -7,6 +7,7 @@ CREATE TABLE `nkfish_tab_zone` (
   `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否啟用',
   `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '建立時間',
   `update_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '更新時間',
+  `standalone` tinyint(1) NOT NULL DEFAULT 0 COMMENT '以獨立頁面顯示',
   PRIMARY KEY (`zone_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -17,6 +18,7 @@ CREATE TABLE `nkfish_tab_tab` (
   `pass_hash` varchar(255) NOT NULL DEFAULT '' COMMENT '頁籤通關密碼雜湊，空字串表示不需密碼',
   `sort` smallint(6) NOT NULL DEFAULT 0 COMMENT '排序',
   `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否啟用',
+  `columns` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '每列欄數 1-6',
   PRIMARY KEY (`tab_id`),
   KEY `zone_id` (`zone_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -37,6 +39,11 @@ CREATE TABLE `nkfish_tab_item` (
   `uid` mediumint(8) unsigned NOT NULL DEFAULT 0 COMMENT '建立者',
   `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '建立時間',
   `update_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '更新時間',
+  `display_style` varchar(10) NOT NULL DEFAULT 'text' COMMENT '前臺顯示樣式：text／button／card／image_card／tile',
+  `color` varchar(10) NOT NULL DEFAULT '' COMMENT '色票 key，空字串表示用樣式預設色',
+  `recommender` varchar(50) NOT NULL DEFAULT '' COMMENT '推薦人',
+  `thumb_name` varchar(64) NOT NULL DEFAULT '' COMMENT '縮圖儲存檔名',
+  `thumb_source` varchar(10) NOT NULL DEFAULT '' COMMENT '縮圖來源：auto／manual／空字串',
   PRIMARY KEY (`item_id`),
   KEY `tab_id` (`tab_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

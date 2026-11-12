@@ -1,3 +1,14 @@
+Categorized Links 1.1.0 (released 2026/11/12)
+=============================================
+1. Items can use one of five display styles: text link (default), button, card, image card and icon tile; neighbouring items with the same style are grouped automatically, and phones show a single column
+2. Buttons and icon tiles can use one of eight colors; cards can show a recommender
+3. When a link item is saved, the site's representative image is fetched as its thumbnail; internal (school) sites and sites without a usable image show a type icon instead, and a thumbnail can be uploaded manually or removed; image files use themselves as the thumbnail
+4. Thumbnails are stored outside the web root and are hidden from visitors who have not passed the passcode of a protected zone or tab
+5. Upgrading adds the new columns automatically; existing items stay text links and the front end looks unchanged (press "Update" in the module manager)
+6. Each tab can set "columns per row" from 1 to 6 (default 3), applied to buttons, cards and image cards; up to 2 columns on tablets and 1 on phones
+7. The front-end tab bar is now centred
+8. New standalone zone page (page.php?zone_id=zone number): shows only the zone's content without the site theme, and passcode protection works the same as on the normal zone page; a zone can set "Show as standalone page", which makes the front-end zone list link to the standalone page; the zone workspace in the admin area shows the standalone page URL
+
 Categorized Links 1.0.1 (released 2026/11/12)
 =============================================
 1. XOOPS 2.7.4 (Smarty 4/5) compatibility: templates no longer use an unregistered modifier

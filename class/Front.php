@@ -12,7 +12,7 @@ final class Front
     /** 啟用的專區，依 sort, zone_id；每筆含 has_pass（不回傳 pass_hash 本身） */
     public static function zones(): array
     {
-        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 ORDER BY `sort`, `zone_id`');
+        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 ORDER BY `sort`, `zone_id`');
 
         return array_map([self::class, 'zoneView'], self::orderBySort($rows, 'zone_id'));
     }
@@ -20,7 +20,7 @@ final class Front
     /** 單一專區；不存在或停用回 null */
     public static function zone(int $id): ?array
     {
-        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `zone_id` = ' . (int) $id . ' AND `enabled` = 1');
+        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `zone_id` = ' . (int) $id . ' AND `enabled` = 1');
 
         return $rows ? self::zoneView($rows[0]) : null;
     }
@@ -43,11 +43,11 @@ final class Front
         $zoneId = (int) $zoneId;
         $tabT = self::table('nkfish_tab_tab');
         $itemT = self::table('nkfish_tab_item');
-        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
+        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort`, `columns` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
         if (!$tabs) {
             return [];
         }
-        $items = self::fetchAll('SELECT i.`item_id`, i.`tab_id`, i.`type`, i.`title`, i.`description`, i.`url`, i.`orig_name`, i.`file_size`, i.`sort`, i.`new_window` FROM `' . $itemT . '` i INNER JOIN `' . $tabT . '` t ON t.`tab_id` = i.`tab_id` WHERE t.`zone_id` = ' . $zoneId . ' AND t.`enabled` = 1 AND i.`enabled` = 1 ORDER BY i.`sort`, i.`item_id`');
+        $items = self::fetchAll('SELECT i.`item_id`, i.`tab_id`, i.`type`, i.`title`, i.`description`, i.`url`, i.`orig_name`, i.`file_size`, i.`sort`, i.`new_window`, i.`display_style`, i.`color`, i.`recommender`, i.`thumb_name` FROM `' . $itemT . '` i INNER JOIN `' . $tabT . '` t ON t.`tab_id` = i.`tab_id` WHERE t.`zone_id` = ' . $zoneId . ' AND t.`enabled` = 1 AND i.`enabled` = 1 ORDER BY i.`sort`, i.`item_id`');
 
         $locked = [];
         foreach ($tabs as $t) {
@@ -61,6 +61,22 @@ final class Front
     }
 
     // ---------- 純函式（不碰資料庫） ----------
+
+    /** 專區的前台網址（相對於模組目錄）：獨立頁面為 page.php?zone_id=N，否則 index.php?op=zone&zone_id=N（& 未跳脫，樣板輸出時再 escape） */
+    public static function zoneUrl(int $zoneId, bool $standalone): string
+    {
+        return $standalone ? 'page.php?zone_id=' . (int) $zoneId : 'index.php?op=zone&zone_id=' . (int) $zoneId;
+    }
+
+    /**
+     * 密碼表單送出後的返回網址（不含 flash 等後續參數）。
+     * $returnTo 只有字串完全等於 'page'（區分大小寫）才回獨立頁，其他任何值（含網址、空字串）一律回一般專區頁，防開放式轉址。
+     * $base 為網址前綴（例如 XOOPS_URL . '/modules/nkfish_tab/'），測試時可傳空字串。
+     */
+    public static function backUrl(string $returnTo, int $zoneId, string $base = ''): string
+    {
+        return $base . self::zoneUrl($zoneId, 'page' === $returnTo);
+    }
 
     /** 依 sort 再依主鍵遞增排序（穩定、不改原陣列） */
     public static function orderBySort(array $rows, string $idKey): array
@@ -78,12 +94,42 @@ final class Front
         return Rules::formatSize($bytes);
     }
 
-    /** 把一筆項目資料整理成樣板用資料；連結網址不合法（非 http/https）時 url 清空 */
+    /** 副檔名（不含點、不分大小寫）對應圖示種類：pdf／word／excel／ppt／image／archive／other（連結項目由 itemView 直接給 link） */
+    public static function fileKind(string $ext): string
+    {
+        $ext = strtolower(ltrim($ext, '.'));
+        $map = [
+            'pdf' => 'pdf',
+            'doc' => 'word', 'docx' => 'word', 'odt' => 'word',
+            'xls' => 'excel', 'xlsx' => 'excel', 'ods' => 'excel', 'csv' => 'excel',
+            'ppt' => 'ppt', 'pptx' => 'ppt', 'odp' => 'ppt',
+            'jpg' => 'image', 'jpeg' => 'image', 'png' => 'image', 'gif' => 'image',
+            'zip' => 'archive',
+        ];
+
+        return $map[$ext] ?? 'other';
+    }
+
+    /**
+     * 把一筆項目資料整理成樣板用資料；連結網址不合法（非 http/https）時 url 清空。
+     * href／is_link／blank 讓樣板在每種樣式用同一套連結規則：檔案連到 download.php，連結用合法網址，否則不是連結；
+     * blank 只有合法連結且勾選另開視窗時為 1。
+     */
     public static function itemView(array $row): array
     {
         $isFile = ($row['type'] ?? 'link') === 'file';
         $id = (int) ($row['item_id'] ?? 0);
         $url = (string) ($row['url'] ?? '');
+        $validUrl = (!$isFile && Rules::validUrl($url)) ? trim($url) : '';
+        $newWindow = !empty($row['new_window']) ? 1 : 0;
+        $style = (string) ($row['display_style'] ?? 'text');
+        $color = (string) ($row['color'] ?? '');
+        $ext = $isFile ? Rules::extOf((string) ($row['orig_name'] ?? '')) : '';
+        $kind = $isFile ? self::fileKind($ext) : 'link';
+        $thumbName = (string) ($row['thumb_name'] ?? '');
+        $hasThumb = ($thumbName !== '' && Rules::isThumbName($thumbName)) || ($isFile && $kind === 'image');
+        $downloadUrl = $isFile ? 'download.php?item_id=' . $id : '';
+        $href = $isFile ? $downloadUrl : $validUrl;
 
         return [
             'item_id' => $id,
@@ -91,15 +137,40 @@ final class Front
             'type' => $isFile ? 'file' : 'link',
             'title' => (string) ($row['title'] ?? ''),
             'description' => (string) ($row['description'] ?? ''),
-            'url' => (!$isFile && Rules::validUrl($url)) ? trim($url) : '',
-            'new_window' => !empty($row['new_window']) ? 1 : 0,
+            'url' => $validUrl,
+            'new_window' => $newWindow,
             'orig_name' => (string) ($row['orig_name'] ?? ''),
             'size_label' => $isFile ? self::formatSize((int) ($row['file_size'] ?? 0)) : '',
-            'download_url' => $isFile ? 'download.php?item_id=' . $id : '',
+            'download_url' => $downloadUrl,
+            'display_style' => Rules::validStyle($style) ? $style : 'text',
+            'color' => Rules::validColor($color) ? $color : '',
+            'recommender' => (string) ($row['recommender'] ?? ''),
+            'thumb_url' => $hasThumb ? 'thumb.php?item_id=' . $id : '',
+            'file_kind' => $kind,
+            'href' => $href,
+            'is_link' => $href !== '' ? 1 : 0,
+            'blank' => ($validUrl !== '' && $newWindow) ? 1 : 0,
         ];
     }
 
-    /** 頁籤與項目分組：頁籤、項目各自排序，項目掛到所屬頁籤的 items；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
+    /** 依已排序的項目，把連續同 display_style 的項目切成 [['style' => ..., 'items' => [...]], ...] */
+    public static function groupByStyle(array $items): array
+    {
+        $groups = [];
+        foreach ($items as $it) {
+            $style = (string) ($it['display_style'] ?? 'text');
+            $last = count($groups) - 1;
+            if ($last >= 0 && $groups[$last]['style'] === $style) {
+                $groups[$last]['items'][] = $it;
+            } else {
+                $groups[] = ['style' => $style, 'items' => [$it]];
+            }
+        }
+
+        return $groups;
+    }
+
+    /** 頁籤與項目分組：頁籤、項目各自排序，項目掛到所屬頁籤的 items（另有 groups：連續同樣式分段）；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
     public static function group(array $tabs, array $items, array $lockedTabIds = []): array
     {
         $by = [];
@@ -117,7 +188,9 @@ final class Front
                 'title' => (string) $t['title'],
                 'has_pass' => (string) ($t['pass_hash'] ?? '') !== '',
                 'locked' => in_array($tid, $lockedTabIds, true),
+                'columns' => Rules::validColumns($t['columns'] ?? 3) ? (int) ($t['columns'] ?? 3) : 3,
                 'items' => $by[$tid] ?? [],
+                'groups' => self::groupByStyle($by[$tid] ?? []),
             ];
         }
 
@@ -131,6 +204,8 @@ final class Front
             'title' => (string) $r['title'],
             'description' => (string) ($r['description'] ?? ''),
             'has_pass' => (string) ($r['pass_hash'] ?? '') !== '',
+            'standalone' => !empty($r['standalone']) ? 1 : 0,
+            'url' => self::zoneUrl((int) $r['zone_id'], !empty($r['standalone'])),
         ];
     }
 

@@ -1,4 +1,4 @@
-<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
+<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled, columns）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb mb-0 ntb-ws-crumb">
         <li class="breadcrumb-item"><a href="<{$overview_url}>"><{$smarty.const._AM_NKFISH_TAB_WS_OVERVIEW}></a></li>
@@ -21,6 +21,13 @@
     <div class="mb-3">
         <label class="form-label" for="tab_sort"><{$smarty.const._AM_NKFISH_TAB_ZONE_SORT}></label>
         <input type="number" class="form-control" id="tab_sort" name="sort" min="0" max="32767" value="<{$tab.sort|default:0}>">
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="tab_columns"><{$smarty.const._AM_NKFISH_TAB_TAB_COLUMNS}></label>
+        <select class="form-select" id="tab_columns" name="columns">
+            <{section name=c start=1 loop=7}><option value="<{$smarty.section.c.index}>"<{if $tab.columns == $smarty.section.c.index}> selected<{/if}>><{$smarty.section.c.index}></option><{/section}>
+        </select>
+        <div class="form-text"><{$smarty.const._AM_NKFISH_TAB_TAB_COLUMNS_HELP}></div>
     </div>
     <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="tab_enabled" name="enabled" value="1"<{if $tab.enabled}> checked<{/if}>>

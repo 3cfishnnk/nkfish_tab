@@ -21,6 +21,7 @@ function nkfish_tab_zone_input(): array
         'description' => Request::getText('description', '', 'POST'),
         'sort' => Request::getInt('sort', 0, 'POST'),
         'enabled' => Request::getInt('enabled', 0, 'POST'),
+        'standalone' => Request::getInt('standalone', 0, 'POST'),
         'pass' => (string) Request::getVar('pass', '', 'POST', 'none'),
         'clear' => Request::getInt('clear', 0, 'POST'),
     ];
@@ -61,7 +62,7 @@ $zone_id = Request::getInt('zone_id');
 switch ($op) {
     case 'zone_create':
         $now_op = 'zone_admin_form';
-        nkfish_tab_zone_form(['title' => '', 'description' => '', 'sort' => 0, 'enabled' => 1], 0, [], false);
+        nkfish_tab_zone_form(['title' => '', 'description' => '', 'sort' => 0, 'enabled' => 1, 'standalone' => 0], 0, [], false);
         break;
 
     case 'zone_edit':
@@ -76,6 +77,7 @@ switch ($op) {
             'description' => (string) $row['description'],
             'sort' => (int) $row['sort'],
             'enabled' => (int) $row['enabled'],
+            'standalone' => (int) $row['standalone'],
         ], $zone_id, [], ((string) $row['pass_hash']) !== '');
         break;
 

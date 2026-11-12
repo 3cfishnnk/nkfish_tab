@@ -1,2 +1,67 @@
 <?php
 //其他自訂的共同的函數
+
+/**
+ * 專區頁（一般頁 index.php?op=zone 與獨立頁 page.php 共用）的資料組裝。
+ * 專區不存在或停用回 null；否則回傳要 assign 給樣板的變數陣列。
+ * 兩個入口共用這一份，確保通關密碼關卡（專區與頁籤）行為完全一致。
+ * $returnTo 只有字串完全等於 'page' 才算獨立頁（standalone=1），其他一律當一般頁。
+ */
+function nkfish_tab_zone_page_data(int $zoneId, int $tabId, string $flash, string $returnTo): ?array
+{
+    $zone = \XoopsModules\Nkfish_tab\Front::zone($zoneId);
+    if (null === $zone) {
+        return null;
+    }
+    // 通關密碼關卡：Gate::viewerCanView 統一判斷（無密碼、管理者、session 已通過）。
+    // 資料讀取（Front::zone）與可見性（$canView）刻意分開；未通過時不呼叫 tabsWithItems。
+    $canView = \XoopsModules\Nkfish_tab\Gate::viewerCanView($zone['zone_id']);
+    $gateError = '';
+    if (!$canView) {
+        if ('wrong' === $flash) {
+            $gateError = _MD_NKFISH_TAB_PASS_WRONG;
+        } elseif ('locked' === $flash) {
+            $gateError = sprintf(_MD_NKFISH_TAB_PASS_LOCKED, \XoopsModules\Nkfish_tab\Gate::config()['minutes']);
+        } elseif ('token' === $flash) {
+            $gateError = _MD_NKFISH_TAB_PASS_TOKEN_ERROR;
+        }
+    }
+    $xoopsModule = $GLOBALS['xoopsModule'] ?? null;
+    $moduleName = (is_object($xoopsModule)) ? (string) $xoopsModule->getVar('name') : '';
+    $tabs = $canView ? \XoopsModules\Nkfish_tab\Front::tabsWithItems($zone['zone_id'], [\XoopsModules\Nkfish_tab\Gate::class, 'tabPassed']) : [];
+    // 頁籤層：網址 tab_id 有效才採用；未通過頁籤的密碼表單各帶 token，錯誤訊息只掛在被送出的那個頁籤
+    $activeTab = 0;
+    foreach ($tabs as $t) {
+        if ($tabId === $t['tab_id']) {
+            $activeTab = $t['tab_id'];
+        }
+    }
+    foreach ($tabs as $k => $t) {
+        $tabs[$k]['error'] = '';
+        $tabs[$k]['token_html'] = '';
+        if (!$t['locked']) {
+            continue;
+        }
+        $tabs[$k]['token_html'] = $GLOBALS['xoopsSecurity']->getTokenHTML();
+        if ($activeTab === $t['tab_id']) {
+            if ('tab_wrong' === $flash) {
+                $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_WRONG, $t['title']);
+            } elseif ('tab_locked' === $flash) {
+                $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_LOCKED, $t['title'], \XoopsModules\Nkfish_tab\Gate::config()['minutes']);
+            } elseif ('tab_token' === $flash) {
+                $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_TOKEN_ERROR, $t['title']);
+            }
+        }
+    }
+
+    return [
+        'zone' => $zone,
+        'xoops_pagetitle' => htmlspecialchars($zone['title'], ENT_QUOTES) . ('' !== $moduleName ? ' - ' . htmlspecialchars($moduleName, ENT_QUOTES) : ''),
+        'can_view' => $canView,
+        'gate_error' => $gateError,
+        'token_html' => $canView ? '' : $GLOBALS['xoopsSecurity']->getTokenHTML(),
+        'tabs' => $tabs,
+        'active_tab' => $activeTab,
+        'standalone' => 'page' === $returnTo ? 1 : 0,
+    ];
+}

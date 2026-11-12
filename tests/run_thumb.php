@@ -1,0 +1,400 @@
+<?php
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+// CLI 測試：php nkfish_tab/tests/run_thumb.php
+require __DIR__ . '/../class/Rules.php';
+require __DIR__ . '/../class/Storage.php';
+require __DIR__ . '/../class/Thumb.php';
+
+use XoopsModules\Nkfish_tab\Thumb;
+
+$pass = 0;
+$fail = 0;
+function check($name, $expected, $actual)
+{
+    global $pass, $fail;
+    if ($expected === $actual) {
+        $pass++;
+    } else {
+        $fail++;
+        echo 'FAIL: ' . $name . ' expected=' . var_export($expected, true) . ' actual=' . var_export($actual, true) . "\n";
+    }
+}
+
+$hasGd = function_exists('imagecreatefromstring');
+
+// resolveUrl 表
+$base = 'https://example.org/dir/sub/page.html?x=1#top';
+foreach ([
+    ['/a', 'https://example.org/a'],
+    ['a', 'https://example.org/dir/sub/a'],
+    ['../a', 'https://example.org/dir/a'],
+    ['./a', 'https://example.org/dir/sub/a'],
+    ['../../../a', 'https://example.org/a'],
+    ['//cdn.example.net/a.png', 'https://cdn.example.net/a.png'],
+    ['http://other.org/x.png', 'http://other.org/x.png'],
+    ['a.png?v=2#f', 'https://example.org/dir/sub/a.png?v=2#f'],
+    ['/a/../b/./c.png', 'https://example.org/b/c.png'],
+    ['?q=2', 'https://example.org/dir/sub/page.html?q=2'],
+    ['', ''],
+] as [$ref, $e]) {
+    check('resolve ' . $ref, $e, Thumb::resolveUrl($base, $ref));
+}
+check('resolve bad base', '', Thumb::resolveUrl('not a url', 'a.png'));
+check('resolve port', 'http://example.org:8080/a.png', Thumb::resolveUrl('http://example.org:8080/x/y', '/a.png'));
+check('resolve root base', 'https://example.org/a.png', Thumb::resolveUrl('https://example.org', 'a.png'));
+
+// candidates：順序
+$html = '<html><head><meta charset="utf-8"><title>工具</title>'
+    . '<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" href="https://example.org/touch.png">'
+    . '</head><body></body></html>';
+check('order no og', ['https://example.org/touch.png', 'https://example.org/fav.png', 'https://example.org/favicon.ico'],
+    Thumb::candidates($html, 'https://example.org/tool'));
+
+$html = '<head><link rel="Shortcut ICON" href="s.ico"><link rel="apple-touch-icon-precomposed" href="p.png">'
+    . '<meta name="twitter:image" content="/tw.png"><meta property="og:image" content="/img/cover.png"></head>';
+check('order full', [
+    'https://example.org/img/cover.png', 'https://example.org/tw.png', 'https://example.org/p.png',
+    'https://example.org/s.ico', 'https://example.org/favicon.ico',
+], Thumb::candidates($html, 'https://example.org/tool'));
+
+check('og variants', ['https://example.org/a.png', 'https://example.org/b.png', 'https://example.org/favicon.ico'],
+    Thumb::candidates('<meta property="og:image:secure_url" content="a.png"><meta property="twitter:image:src" content="b.png">', 'https://example.org/'));
+
+// 危險協定丟棄、重複去除
+$html = '<meta property="og:image" content="javascript:alert(1)"><meta property="og:image" content="data:image/png;base64,AAAA">'
+    . '<link rel="icon" href="/favicon.ico"><link rel="icon" href="/favicon.ico"><meta name="twitter:image" content="ftp://x/y.png">';
+check('drop bad schemes + dedupe', ['https://example.org/favicon.ico'], Thumb::candidates($html, 'https://example.org/p'));
+
+check('empty html', ['http://example.org:81/favicon.ico'], Thumb::candidates('', 'http://example.org:81/a/b'));
+check('bad page url', [], Thumb::candidates('<meta property="og:image" content="/a.png">', 'nonsense'));
+check('chinese html parses', ['https://example.org/圖.png', 'https://example.org/favicon.ico'],
+    Thumb::candidates('<html><head><title>中文標題</title><meta property="og:image" content="/圖.png"></head></html>', 'https://example.org/'));
+$big = '<meta property="og:image" content="/early.png">' . str_repeat(' ', 600000) . '<meta name="twitter:image" content="/late.png">';
+check('html truncated 512KB', ['https://example.org/early.png', 'https://example.org/favicon.ico'], Thumb::candidates($big, 'https://example.org/'));
+
+// detectImage
+$png1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+$gif1 = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+check('detect png', ['ext' => 'png', 'mime' => 'image/png'], Thumb::detectImage($png1));
+check('detect gif', ['ext' => 'gif', 'mime' => 'image/gif'], Thumb::detectImage($gif1));
+check('detect svg', null, Thumb::detectImage('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'));
+check('detect svg xml', null, Thumb::detectImage("<?xml version=\"1.0\"?>\n<svg></svg>"));
+check('detect svg bom', null, Thumb::detectImage("\xEF\xBB\xBF  <svg></svg>"));
+check('detect garbage', null, Thumb::detectImage('hello world, not an image'));
+check('detect empty', null, Thumb::detectImage(''));
+check('detect html', null, Thumb::detectImage('<html><body>x</body></html>'));
+$ico = "\x00\x00\x01\x00\x01\x00\x01\x01\x00\x00\x01\x00\x20\x00\x30\x00\x00\x00\x16\x00\x00\x00"
+    . "\x28\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x20\x00\x00\x00\x00\x00\x08\x00\x00\x00"
+    . str_repeat("\x00", 16) . "\xFF\x00\x00\xFF\x00\x00\x00\x00";
+$d = Thumb::detectImage($ico);
+check('detect ico', true, $d === null || $d['ext'] === 'ico');
+
+if ($hasGd) {
+    ob_start();
+    $im = imagecreatetruecolor(2, 2);
+    imagejpeg($im, null, 80);
+    $jpg1 = ob_get_clean();
+    check('detect jpeg', ['ext' => 'jpg', 'mime' => 'image/jpeg'], Thumb::detectImage($jpg1));
+
+    // normalize：1000px 寬 PNG 縮到 480
+    $im = imagecreatetruecolor(1000, 500);
+    imagefill($im, 0, 0, imagecolorallocate($im, 200, 30, 30));
+    ob_start();
+    imagepng($im);
+    $big = ob_get_clean();
+    $r = Thumb::normalize($big, Thumb::detectImage($big));
+    check('normalize opaque png -> jpg', 'jpg', $r['ext']);
+    check('normalize mime', 'image/jpeg', $r['mime']);
+    $s = getimagesizefromstring($r['bytes']);
+    check('normalize width 480', 480, $s[0]);
+    check('normalize height 240', 240, $s[1]);
+
+    // 透明 PNG 保持 PNG
+    $im = imagecreatetruecolor(600, 600);
+    imagealphablending($im, false);
+    imagesavealpha($im, true);
+    imagefill($im, 0, 0, imagecolorallocatealpha($im, 0, 0, 0, 127));
+    ob_start();
+    imagepng($im);
+    $tp = ob_get_clean();
+    $r = Thumb::normalize($tp, Thumb::detectImage($tp));
+    check('normalize alpha png stays png', 'png', $r['ext']);
+    check('normalize alpha width', 480, getimagesizefromstring($r['bytes'])[0]);
+
+    // 小圖不放大
+    $r = Thumb::normalize($jpg1, Thumb::detectImage($jpg1));
+    check('normalize small keeps size', 2, getimagesizefromstring($r['bytes'])[0]);
+
+    // 解碼失敗退回原樣
+    $broken = "\x89PNG\r\n\x1a\n" . 'garbage';
+    $r = Thumb::normalize($broken, ['ext' => 'png', 'mime' => 'image/png']);
+    check('normalize decode fail returns original', $broken, $r['bytes']);
+} else {
+    echo "SKIP: GD 未載入，略過 GD 相關測試\n";
+}
+
+// ICO 原樣回傳
+$r = Thumb::normalize($ico, ['ext' => 'ico', 'mime' => 'image/x-icon']);
+check('normalize ico untouched', [$ico, 'ico', 'image/x-icon'], [$r['bytes'], $r['ext'], $r['mime']]);
+
+// 關閉 GD 的退回路徑
+Thumb::$useGd = false;
+$r = Thumb::normalize($png1, ['ext' => 'png', 'mime' => 'image/png']);
+check('gd off returns original bytes', $png1, $r['bytes']);
+check('gd off ext', 'png', $r['ext']);
+check('gd off mime', 'image/png', $r['mime']);
+Thumb::$useGd = true;
+
+// ---- capture：假 resolver / fetcher ----
+use XoopsModules\Nkfish_tab\Storage;
+
+$tmpRoot = sys_get_temp_dir() . '/nkfish_thumb_test_' . bin2hex(random_bytes(4));
+Storage::useRoot($tmpRoot);
+$calls = [];
+$table = [];
+$dnsMap = ['example.org' => ['93.184.216.34'], 'internal.example' => ['10.0.0.5'], 'cdn.example.org' => ['93.184.216.35']];
+Thumb::$resolver = function ($host) use (&$dnsMap) {
+    return $dnsMap[$host] ?? [];
+};
+Thumb::$fetcher = function ($url, $ip, $hostHeader, $maxBytes, $timeout = 5, $peer = '') use (&$calls, &$table) {
+    $calls[] = ['url' => $url, 'ip' => $ip, 'host' => $hostHeader, 'max' => $maxBytes];
+    // 表以「主機 + 路徑」為 key（連線網址的主機是已釘選的 IP，改用 Host 標頭還原）
+    $path = parse_url($url, PHP_URL_PATH) . (($q = parse_url($url, PHP_URL_QUERY)) ? '?' . $q : '');
+    $key = $hostHeader . $path;
+    $r = $table[$key] ?? ['status' => 404, 'headers' => [], 'body' => ''];
+    return $r + ['status' => 200, 'headers' => [], 'body' => '', 'timed_out' => false, 'too_large' => false];
+};
+$resetCalls = function () use (&$calls) {
+    $calls = [];
+};
+$html = function ($metaTags) {
+    return '<html><head>' . $metaTags . '</head><body>x</body></html>';
+};
+
+// 直接 IP 被拒，fetcher 未呼叫
+$resetCalls();
+$r = Thumb::capture('http://192.168.1.10/');
+check('capture private ip reason', 'blocked_address', $r['reason']);
+check('capture private ip not ok', false, $r['ok']);
+check('capture private ip no fetch', 0, count($calls));
+
+// 非 http/https
+$resetCalls();
+check('capture ftp refused', 'blocked_address', Thumb::capture('ftp://example.org/x')['reason']);
+check('capture file refused', 'blocked_address', Thumb::capture('file:///etc/passwd')['reason']);
+check('capture javascript refused', 'blocked_address', Thumb::capture('javascript:alert(1)')['reason']);
+check('capture scheme-less refused', 'blocked_address', Thumb::capture('example.org/x')['reason']);
+check('capture scheme refused no fetch', 0, count($calls));
+
+// 域名解析到內網
+$resetCalls();
+$r = Thumb::capture('http://internal.example/');
+check('capture dns->10.0.0.5 refused', 'blocked_address', $r['reason']);
+check('capture dns->10.0.0.5 no fetch', 0, count($calls));
+
+// 解析失敗（無位址）算失敗
+$resetCalls();
+check('capture unresolvable refused', 'blocked_address', Thumb::capture('http://nowhere.invalid/')['reason']);
+check('capture unresolvable no fetch', 0, count($calls));
+
+// 多筆位址中任一內網即拒
+$dnsMap['mixed.example'] = ['93.184.216.34', '127.0.0.1'];
+$resetCalls();
+check('capture mixed addrs refused', 'blocked_address', Thumb::capture('http://mixed.example/')['reason']);
+check('capture mixed addrs no fetch', 0, count($calls));
+
+// 轉址到 127.0.0.1：第二跳不被 fetch（只有 example.org 的請求）
+$table = [
+    'example.org/go' => ['status' => 302, 'headers' => ['location' => 'http://127.0.0.1/admin']],
+    'example.org/favicon.ico' => ['status' => 302, 'headers' => ['location' => 'http://127.0.0.1/admin']],
+];
+$resetCalls();
+$r = Thumb::capture('https://example.org/go');
+check('redirect to loopback refused', 'blocked_address', $r['reason']);
+$bad = array_filter($calls, function ($c) {
+    return strpos($c['url'], '127.0.0.1') !== false || $c['ip'] === '127.0.0.1';
+});
+check('redirect to loopback never fetched', 0, count($bad));
+
+// 釘選 IP 與 Host 標頭
+$table = ['example.org:8080/p' => ['status' => 200, 'body' => $html('')]];
+$resetCalls();
+Thumb::capture('http://example.org:8080/p');
+check('pinned ip used', '93.184.216.34', $calls[0]['ip'] ?? '');
+check('connect url uses ip', 'http://93.184.216.34:8080/p', $calls[0]['url'] ?? '');
+check('host header has port', 'example.org:8080', $calls[0]['host'] ?? '');
+check('page max 512KB', Thumb::MAX_HTML, $calls[0]['max'] ?? 0);
+$dnsMap['v6.example'] = ['2001:4860:4860::8888'];
+$table = [];
+$resetCalls();
+Thumb::capture('https://v6.example/');
+check('ipv6 bracketed connect url', 'https://[2001:4860:4860::8888]/', $calls[0]['url'] ?? '');
+check('ipv6 host header is hostname', 'v6.example', $calls[0]['host'] ?? '');
+
+// 連續 4 次轉址 → too_many_redirects
+$table = [
+    'example.org/r0' => ['status' => 301, 'headers' => ['location' => '/r1']],
+    'example.org/r1' => ['status' => 302, 'headers' => ['location' => '/r2']],
+    'example.org/r2' => ['status' => 307, 'headers' => ['location' => '/r3']],
+    'example.org/r3' => ['status' => 308, 'headers' => ['location' => '/r4']],
+    'example.org/r4' => ['status' => 200, 'body' => $html('')],
+    'example.org/favicon.ico' => ['status' => 302, 'headers' => ['location' => '/favicon.ico']],
+];
+$resetCalls();
+$r = Thumb::capture('http://example.org/r0');
+check('4 redirects too_many_redirects', 'too_many_redirects', $r['reason']);
+check('4 redirects: r4 never fetched', false, (bool) array_filter($calls, function ($c) {
+    return substr($c['url'], -3) === '/r4';
+}));
+
+// 3 次轉址仍可成功（用 og:image 指到 PNG）
+$png = $png1;
+$table = [
+    'example.org/a' => ['status' => 301, 'headers' => ['location' => '/b']],
+    'example.org/b' => ['status' => 302, 'headers' => ['location' => '/c']],
+    'example.org/c' => ['status' => 303, 'headers' => ['location' => '/d']],
+    'example.org/d' => ['status' => 200, 'body' => $html('<meta property="og:image" content="/img.png">')],
+    'example.org/img.png' => ['status' => 200, 'body' => $png],
+];
+$r = Thumb::capture('http://example.org/a');
+check('3 redirects ok', true, $r['ok']);
+check('3 redirects name format', true, \XoopsModules\Nkfish_tab\Rules::isThumbName($r['name']));
+check('3 redirects reason empty', '', $r['reason']);
+check('3 redirects file written', true, is_file(Storage::thumbDir() . '/' . $r['name']));
+
+// SVG（宣稱 image/png）被跳過，改用下一個候選 PNG；檔案真的寫出
+$svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+$table = [
+    'example.org/page' => ['status' => 200, 'body' => $html(
+        '<meta property="og:image" content="/cover.png"><link rel="icon" href="https://cdn.example.org/ok.png">'
+    )],
+    'example.org/cover.png' => ['status' => 200, 'headers' => ['content-type' => 'image/png'], 'body' => $svg],
+    'cdn.example.org/ok.png' => ['status' => 200, 'body' => $png1],
+];
+$resetCalls();
+$r = Thumb::capture('https://example.org/page');
+check('svg skipped, next candidate ok', true, $r['ok']);
+$file = Storage::thumbDir() . '/' . $r['name'];
+check('svg skip: file exists', true, is_file($file));
+check('svg skip: file is real image', true, is_file($file) && Thumb::detectImage((string) file_get_contents($file)) !== null);
+check('svg skip: content has no <svg', false, is_file($file) && stripos((string) file_get_contents($file), '<svg') !== false);
+check('svg skip: cdn host pinned', true, (bool) array_filter($calls, function ($c) {
+    return $c['host'] === 'cdn.example.org' && $c['ip'] === '93.184.216.35';
+}));
+
+// 全部候選都不是圖片 → not_image
+$table = [
+    'example.org/page' => ['status' => 200, 'body' => $html('<meta property="og:image" content="/cover.png">')],
+    'example.org/cover.png' => ['status' => 200, 'body' => $svg],
+    'example.org/favicon.ico' => ['status' => 200, 'body' => '<html>not an image</html>'],
+];
+check('all candidates fail -> not_image', 'not_image', Thumb::capture('https://example.org/page')['reason']);
+
+// 沒有任何可用圖（頁面 200、無 meta、favicon 404）→ 最後原因為 not_image（404 的圖片）
+$table = ['example.org/page' => ['status' => 200, 'body' => $html('')]];
+check('only favicon 404 -> not_image', 'not_image', Thumb::capture('https://example.org/page')['reason']);
+
+// 圖片 too_large 換下一個候選；全部 too_large 回 too_large
+$table = [
+    'example.org/page' => ['status' => 200, 'body' => $html('<meta property="og:image" content="/huge.png">')],
+    'example.org/huge.png' => ['status' => 200, 'body' => 'x', 'too_large' => true],
+    'example.org/favicon.ico' => ['status' => 200, 'body' => 'x', 'too_large' => true],
+];
+$resetCalls();
+check('image too_large', 'too_large', Thumb::capture('https://example.org/page')['reason']);
+check('image max 2MB passed to fetcher', Thumb::MAX_IMAGE, $calls[1]['max'] ?? 0);
+$table['example.org/favicon.ico'] = ['status' => 200, 'body' => $png1];
+$r = Thumb::capture('https://example.org/page');
+check('too_large candidate then next ok', true, $r['ok']);
+
+// 頁面 too_large 只截斷不算失敗
+$table = [
+    'example.org/page' => ['status' => 200, 'too_large' => true, 'body' => $html('<meta property="og:image" content="/c.png">')],
+    'example.org/c.png' => ['status' => 200, 'body' => $png1],
+];
+check('page truncated still ok', true, Thumb::capture('https://example.org/page')['ok']);
+
+// 頁面抓失敗（404）仍嘗試 /favicon.ico
+$table = [
+    'example.org/gone' => ['status' => 404],
+    'example.org/favicon.ico' => ['status' => 200, 'body' => $png1],
+];
+check('page 404 falls back to favicon', true, Thumb::capture('https://example.org/gone')['ok']);
+
+// 逾時
+$table = ['example.org/slow' => ['status' => 0, 'timed_out' => true], 'example.org/favicon.ico' => ['status' => 0, 'timed_out' => true]];
+check('timed_out -> timeout', 'timeout', Thumb::capture('https://example.org/slow')['reason']);
+
+// 寫入失敗：縮圖目錄位置被檔案佔住
+Storage::useRoot($tmpRoot . '/blocker');
+@mkdir($tmpRoot, 0775, true);
+file_put_contents($tmpRoot . '/blocker', 'x');
+$table = ['example.org/gone' => ['status' => 404], 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+check('write failure -> write_failed', 'write_failed', Thumb::capture('https://example.org/gone')['reason']);
+Storage::useRoot($tmpRoot);
+
+// ---- 轉址後以最終網址解析 ----
+$dnsMap['school.example'] = ['93.184.216.40'];
+$dnsMap['www.school.example'] = ['93.184.216.41'];
+$png1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+$table = [
+    'school.example/' => ['status' => 302, 'headers' => ['location' => 'https://www.school.example/portal/index.php']],
+    'www.school.example/portal/index.php' => ['body' => '<html><head><link rel="icon" href="images/fav.png"></head></html>'],
+];
+$resetCalls();
+Thumb::capture('http://school.example/');
+$imgCalls = array_values(array_filter($calls, function ($c) {
+    return strpos($c['url'], 'index.php') === false && parse_url($c['url'], PHP_URL_PATH) !== '/';
+}));
+check('redirect: first image url from final url', 'https://www.school.example/portal/images/fav.png', ($imgCalls[0]['host'] ?? '') !== '' ? 'https://' . $imgCalls[0]['host'] . parse_url($imgCalls[0]['url'], PHP_URL_PATH) : '');
+$last = end($calls);
+check('redirect: last candidate is favicon.ico of final host', 'www.school.example/favicon.ico', ($last['host'] ?? '') . parse_url($last['url'], PHP_URL_PATH));
+$table['www.school.example/portal/images/fav.png'] = ['body' => $png1];
+$resetCalls();
+$r = Thumb::capture('http://school.example/');
+check('redirect: capture ok with fav.png', true, $r['ok']);
+if (!empty($r['name'])) {
+    @unlink(Storage::thumbDir() . '/' . $r['name']);
+}
+
+// ---- 像素上限 ----
+$hdr = function ($w, $h) {
+    $ihdr = pack('N', $w) . pack('N', $h) . hex2bin('0802000000');
+    return hex2bin('89504e470d0a1a0a') . pack('N', 13) . 'IHDR' . $ihdr . pack('N', crc32('IHDR' . $ihdr));
+};
+check('MAX_PIXELS const', 25000000, Thumb::MAX_PIXELS);
+check('detectImage 20000x20000 -> null', null, Thumb::detectImage($hdr(20000, 20000)));
+check('detectImage 4000x4000 ok', ['ext' => 'png', 'mime' => 'image/png'], Thumb::detectImage($hdr(4000, 4000)));
+check('normalize oversized returns original bytes', $hdr(20000, 20000), Thumb::normalize($hdr(20000, 20000), ['ext' => 'png', 'mime' => 'image/png'])['bytes']);
+
+// reason 只能是允許值
+$allowed = ['', 'blocked_address', 'too_many_redirects', 'timeout', 'too_large', 'no_candidate', 'not_image', 'write_failed'];
+check('reason in allowed set', true, in_array(Thumb::capture('http://10.1.1.1/')['reason'], $allowed, true));
+
+// 清理並還原預設實作
+foreach (glob($tmpRoot . '/thumbs/{,.}*', GLOB_BRACE) ?: [] as $f) {
+    if (is_file($f)) {
+        @unlink($f);
+    }
+}
+@rmdir($tmpRoot . '/thumbs');
+@unlink($tmpRoot . '/index.html');
+@unlink($tmpRoot . '/blocker');
+@rmdir($tmpRoot);
+Storage::useRoot(null);
+Thumb::$resolver = null;
+Thumb::$fetcher = null;
+
+// 真實預設實作：連 127.0.0.1 與內網必須被擋（這本身就是要驗的）
+$r = Thumb::capture('http://127.0.0.1/');
+check('default impl loopback blocked', ['ok' => false, 'name' => '', 'reason' => 'blocked_address'], $r);
+check('default impl ipv6 loopback blocked', 'blocked_address', Thumb::capture('http://[::1]/')['reason']);
+check('default impl metadata ip blocked', 'blocked_address', Thumb::capture('http://169.254.169.254/latest/meta-data/')['reason']);
+check('default impl localhost blocked', 'blocked_address', Thumb::capture('http://localhost/')['reason']);
+check('default impl decimal ip blocked', 'blocked_address', Thumb::capture('http://2130706433/')['reason']);
+
+echo "\n通過 {$pass}，失敗 {$fail}\n";
+exit($fail > 0 ? 1 : 0);

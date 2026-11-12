@@ -1,6 +1,7 @@
 <?php
 // 後台頁籤的表單與寫入（列表畫面在 zone.php 專區工作台）。寫入邏輯都在 class/Tab.php 與 class/Cascade.php；導向網址由 class/Workspace.php 決定
 use Xmf\Request;
+use XoopsModules\Nkfish_tab\Rules;
 use XoopsModules\Nkfish_tab\Tab;
 use XoopsModules\Nkfish_tab\Workspace;
 use XoopsModules\Nkfish_tab\Zone;
@@ -23,6 +24,7 @@ function nkfish_tab_tab_input(): array
         'enabled' => Request::getInt('enabled', 0, 'POST'),
         'pass' => (string) Request::getVar('pass', '', 'POST', 'none'),
         'clear' => Request::getInt('clear', 0, 'POST'),
+        'columns' => Request::getString('columns', '3', 'POST'),
     ];
 }
 
@@ -32,6 +34,7 @@ function nkfish_tab_tab_error_texts(array $codes): array
     $map = [
         'title_required' => _AM_NKFISH_TAB_ERR_TAB_TITLE_REQUIRED,
         'title_too_long' => _AM_NKFISH_TAB_ERR_TAB_TITLE_TOO_LONG,
+        'columns_invalid' => _AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID,
         'not_found' => _AM_NKFISH_TAB_ERR_TAB_NOT_FOUND,
         'zone_not_found' => _AM_NKFISH_TAB_ERR_ZONE_NOT_FOUND,
         'db_error' => _AM_NKFISH_TAB_ERR_DB,
@@ -56,6 +59,8 @@ function nkfish_tab_tab_form(array $zone, array $tab, int $id, array $errorCodes
 {
     global $xoopsTpl;
     nkfish_tab_tab_common($zone);
+    // 欄數不合法（送出被拒時）表單改回預設 3，避免下拉沒有對應選項
+    $tab['columns'] = Rules::validColumns($tab['columns'] ?? 3) ? (int) $tab['columns'] : 3;
     $xoopsTpl->assign('tab', $tab);
     $xoopsTpl->assign('tab_id', $id);
     $xoopsTpl->assign('has_pass', $hasPass);
@@ -85,7 +90,7 @@ $back = Workspace::url($zone_id, $tab_id > 0 ? $tab_id : null);
 switch ($op) {
     case 'tab_create':
         $now_op = 'tab_admin_form';
-        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1], 0, []);
+        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1, 'columns' => 3], 0, []);
         break;
 
     case 'tab_quick_store':
@@ -109,6 +114,7 @@ switch ($op) {
             'title' => (string) $tabRow['title'],
             'sort' => (int) $tabRow['sort'],
             'enabled' => (int) $tabRow['enabled'],
+            'columns' => (int) $tabRow['columns'],
         ], $tab_id, [], ((string) $tabRow['pass_hash']) !== '');
         break;
 

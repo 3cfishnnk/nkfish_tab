@@ -77,5 +77,50 @@ $out = ob_get_clean();
 unlink($tmp);
 check('emit output identical bytes', true, $out === $bytes);
 
+// ---- decideThumb ----
+$tact = static fn(?array $r, bool $v, bool $t, bool $h, bool $o) => Download::decideThumb($r, $v, $t, $h, $o)['action'];
+check('thumb row null -> 404', '404', $tact(null, true, true, true, true));
+check('thumb item disabled -> 404', '404', $tact($row(['item_enabled' => 0]), true, true, true, false));
+check('thumb tab disabled -> 404', '404', $tact($row(['tab_enabled' => 0]), true, true, true, false));
+check('thumb zone disabled -> 404', '404', $tact($row(['zone_enabled' => 0]), true, true, true, false));
+check('thumb zone pass !canView -> 404', '404', $tact($row(['has_pass' => 1]), false, true, true, true));
+check('thumb tab pass !tabPassed -> 404', '404', $tact($row(['tab_has_pass' => 1]), true, false, true, true));
+check('thumb has thumb -> send_thumb', ['action' => 'send_thumb'], Download::decideThumb($row(), true, true, true, false));
+check('thumb locked but passed + has thumb -> send_thumb', 'send_thumb', $tact($row(['has_pass' => 1, 'tab_has_pass' => 1]), true, true, true, false));
+check('thumb own image no thumb -> send_own', 'send_own', $tact($row(), true, true, false, true));
+check('thumb non-image file no thumb -> 404', '404', $tact($row(), true, true, false, false));
+check('thumb link no thumb -> 404', '404', $tact($row(['type' => 'link']), true, true, false, true));
+check('thumb link with thumb -> send_thumb', 'send_thumb', $tact($row(['type' => 'link']), true, true, true, false));
+
+// ---- decideThumb：管理者預覽 ----
+check('thumb admin disabled item -> send_thumb', 'send_thumb', Download::decideThumb($row(['item_enabled' => 0]), false, false, true, false, true)['action']);
+check('thumb non-admin disabled item -> 404', '404', Download::decideThumb($row(['item_enabled' => 0]), true, true, true, false, false)['action']);
+check('thumb admin locked tab -> send_thumb', 'send_thumb', Download::decideThumb($row(['tab_has_pass' => 1, 'has_pass' => 1]), false, false, true, false, true)['action']);
+check('thumb admin null row -> 404', '404', Download::decideThumb(null, true, true, true, true, true)['action']);
+check('thumb admin but no thumb/no own -> 404', '404', Download::decideThumb($row(['item_enabled' => 0]), true, true, false, false, true)['action']);
+check('decide disabled item still 404 (download not relaxed)', '404', Download::decide($row(['item_enabled' => 0, 'type' => 'file', 'file_name' => $good]), true, true, true)['action']);
+
+// ---- fileMime ----
+$tdir = sys_get_temp_dir() . '/nkt_fm_' . bin2hex(random_bytes(4));
+mkdir($tdir);
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+$jpg = hex2bin('ffd8ffe000104a46494600010100000100010000ffc0000b080001000101011100ffd9');
+// 1x1 ICO：ICONDIR + ICONDIRENTRY + 內嵌 PNG
+$ico = hex2bin('000001000100') . hex2bin('0101000001002000') . pack('V', strlen($png)) . pack('V', 22) . $png;
+foreach (['a.png' => $png, 'a.jpg' => $jpg, 'a.ico' => $ico, 'a.txt' => 'hello world'] as $fn => $data) {
+    file_put_contents($tdir . '/' . $fn, $data);
+}
+check('fileMime png', 'image/png', Download::fileMime($tdir . '/a.png', false));
+check('fileMime jpeg', 'image/jpeg', Download::fileMime($tdir . '/a.jpg', false));
+check('fileMime jpeg allowIco', 'image/jpeg', Download::fileMime($tdir . '/a.jpg', true));
+check('fileMime ico allowed', 'image/x-icon', Download::fileMime($tdir . '/a.ico', true));
+check('fileMime ico not allowed', null, Download::fileMime($tdir . '/a.ico', false));
+check('fileMime text', null, Download::fileMime($tdir . '/a.txt', true));
+check('fileMime missing', null, Download::fileMime($tdir . '/none.png', true));
+foreach (glob($tdir . '/*') as $f) {
+    unlink($f);
+}
+rmdir($tdir);
+
 echo "pass=$pass fail=$fail\n";
 exit($fail > 0 ? 1 : 0);

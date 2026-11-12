@@ -22,12 +22,14 @@ final class Cascade
         $db = $GLOBALS['xoopsDB'];
         $t = self::table('item');
         $names = [];
-        $res = $db->queryF('SELECT `file_name` FROM `' . $t . '` WHERE ' . $whereSql);
+        $thumbs = [];
+        $res = $db->queryF('SELECT `file_name`, `thumb_name` FROM `' . $t . '` WHERE ' . $whereSql);
         if (!$res) {
             return 0;
         }
         while ($row = $db->fetchArray($res)) {
             $names[] = (string) $row['file_name'];
+            $thumbs[] = (string) ($row['thumb_name'] ?? '');
         }
         if (!$db->queryF('DELETE FROM `' . $t . '` WHERE ' . $whereSql)) {
             return 0;
@@ -37,6 +39,10 @@ final class Cascade
             if ($name !== '' && Rules::isStoredName($name)) {
                 @unlink($dir . '/' . $name);
             }
+        }
+
+        foreach ($thumbs as $thumb) {
+            Item::deleteThumb($thumb);
         }
 
         return count($names);

@@ -50,6 +50,8 @@ $xoopsTpl->assign('zone', [
     'title' => (string) $zoneRow['title'],
     'has_pass' => ((string) $zoneRow['pass_hash']) !== '',
     'enabled' => (int) $zoneRow['enabled'],
+    'standalone' => (int) ($zoneRow['standalone'] ?? 0),
+    'page_url' => XOOPS_URL . '/modules/nkfish_tab/page.php?zone_id=' . (int) $zoneRow['zone_id'],
 ]);
 $xoopsTpl->assign('zones', Zone::all());
 $xoopsTpl->assign('tabs', $tabs);

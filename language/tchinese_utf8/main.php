@@ -18,3 +18,4 @@ define('_MD_NKFISH_TAB_TAB_PASS_LOCKED', '「%s」輸錯次數過多，請 %d �
 define('_MD_NKFISH_TAB_TAB_PASS_TOKEN_ERROR', '「%s」的表單已過期或不合法，請重新輸入');
 define('_MD_NKFISH_TAB_TAB_PASS_LABEL', '此頁籤需要通關密碼，請輸入「%s」的通關密碼');
 define('_MD_NKFISH_TAB_NEED_PASS_SR', '（需要通關密碼）');
+define('_MD_NKFISH_TAB_RECOMMENDER', '推薦人：');

@@ -79,5 +79,66 @@ check('group locked: no trace of hidden item in output', false, strpos(json_enco
 $gq = Front::group($tabsP, $itemsP);
 check('group without locked list: all shown, has_pass kept', [1, true], [count($gq[1]['items']), $gq[1]['has_pass']]);
 
+// ---------- 顯示樣式、縮圖、檔案圖示、分組 ----------
+foreach ([['pdf', 'pdf'], ['PDF', 'pdf'], ['doc', 'word'], ['docx', 'word'], ['odt', 'word'], ['xls', 'excel'], ['xlsx', 'excel'], ['ods', 'excel'], ['csv', 'excel'],
+    ['ppt', 'ppt'], ['pptx', 'ppt'], ['odp', 'ppt'], ['jpg', 'image'], ['jpeg', 'image'], ['png', 'image'], ['gif', 'image'], ['zip', 'archive'], ['txt', 'other'], ['', 'other'], ['exe', 'other']] as [$x, $k]) {
+    check('fileKind ' . $x, $k, Front::fileKind($x));
+}
+$sv = Front::itemView(['item_id' => 1, 'type' => 'link', 'title' => 'x']);
+check('old row defaults', ['text', '', '', '', 'link'], [$sv['display_style'], $sv['color'], $sv['recommender'], $sv['thumb_url'], $sv['file_kind']]);
+check('invalid style -> text', 'text', Front::itemView(['item_id' => 1, 'display_style' => 'fancy'])['display_style']);
+check('empty style -> text', 'text', Front::itemView(['item_id' => 1, 'display_style' => ''])['display_style']);
+check('invalid color -> empty', '', Front::itemView(['item_id' => 1, 'color' => 'hotpink'])['color']);
+$v = Front::itemView(['item_id' => 1, 'display_style' => 'image_card', 'color' => 'teal', 'recommender' => '王老師']);
+check('valid style/color kept', ['image_card', 'teal', '王老師'], [$v['display_style'], $v['color'], $v['recommender']]);
+$tn = str_repeat('a', 32) . '.png';
+check('link thumb_url from valid thumb_name', 'thumb.php?item_id=9', Front::itemView(['item_id' => 9, 'type' => 'link', 'thumb_name' => $tn])['thumb_url']);
+check('link invalid thumb_name -> no thumb', '', Front::itemView(['item_id' => 9, 'type' => 'link', 'thumb_name' => '../x.png'])['thumb_url']);
+check('image file -> thumb_url', 'thumb.php?item_id=9', Front::itemView(['item_id' => 9, 'type' => 'file', 'orig_name' => 'a.JPG'])['thumb_url']);
+$pf = Front::itemView(['item_id' => 9, 'type' => 'file', 'orig_name' => 'a.pdf']);
+check('pdf file no thumb', ['', 'pdf'], [$pf['thumb_url'], $pf['file_kind']]);
+$a = Front::itemView(['item_id' => 2, 'url' => 'https://a.b/', 'new_window' => 1]);
+$b = Front::itemView(['item_id' => 3, 'type' => 'file', 'new_window' => 1]);
+$c = Front::itemView(['item_id' => 4, 'url' => 'javascript:x', 'new_window' => 1]);
+check('href/is_link/blank', [['https://a.b/', 1, 1], ['download.php?item_id=3', 1, 0], ['', 0, 0]], [[$a['href'], $a['is_link'], $a['blank']], [$b['href'], $b['is_link'], $b['blank']], [$c['href'], $c['is_link'], $c['blank']]]);
+
+// Mixed styles in one tab：A,B card / C image_card / D,E,F button -> 三組
+$mixTabs = [['tab_id' => 1, 'title' => '研習增能', 'sort' => 1, 'pass_hash' => ''], ['tab_id' => 2, 'title' => '全文字', 'sort' => 2], ['tab_id' => 3, 'title' => '鎖住', 'sort' => 3, 'pass_hash' => 'h']];
+$mk = static function ($id, $tab, $title, $style, $sort) {
+    return ['item_id' => $id, 'tab_id' => $tab, 'type' => 'link', 'title' => $title, 'sort' => $sort, 'url' => 'https://x.y/', 'display_style' => $style];
+};
+$mixItems = [
+    $mk(6, 1, 'F', 'button', 6), $mk(1, 1, 'A', 'card', 1), $mk(4, 1, 'D', 'button', 4), $mk(2, 1, 'B', 'card', 2), $mk(3, 1, 'C', 'image_card', 3), $mk(5, 1, 'E', 'button', 5),
+    $mk(7, 2, 't1', 'text', 1), $mk(8, 2, 't2', 'text', 2), $mk(9, 2, 't3', 'weird', 3),
+    $mk(10, 3, 'secret', 'card', 1),
+];
+$gm = Front::group($mixTabs, $mixItems, [3]);
+$shape = static function ($groups) {
+    return array_map(static function ($g) {
+        return [$g['style'], array_column($g['items'], 'title')];
+    }, $groups);
+};
+check('mixed: three groups in order', [['card', ['A', 'B']], ['image_card', ['C']], ['button', ['D', 'E', 'F']]], $shape($gm[0]['groups']));
+check('mixed: items still kept', ['A', 'B', 'C', 'D', 'E', 'F'], array_column($gm[0]['items'], 'title'));
+check('all text (incl. invalid style) -> one group', [['text', ['t1', 't2', 't3']]], $shape($gm[1]['groups']));
+check('locked tab groups empty', [[], []], [$gm[2]['groups'], $gm[2]['items']]);
+$gc = Front::group([['tab_id' => 1, 'title' => 'a', 'sort' => 1, 'columns' => '6'], ['tab_id' => 2, 'title' => 'b', 'sort' => 2, 'columns' => '9'],
+    ['tab_id' => 3, 'title' => 'c', 'sort' => 3, 'columns' => 'x'], ['tab_id' => 4, 'title' => 'd', 'sort' => 4]], []);
+check('group columns: 合法值保留、不合法或缺值退回 3', [6, 3, 3, 3], array_column($gc, 'columns'));
+check('non-adjacent same style splits', ['card', 'text', 'card'], array_column(Front::groupByStyle([['display_style' => 'card'], ['display_style' => 'text'], ['display_style' => 'card']]), 'style'));
+check('empty tab groups empty', [], Front::group([['tab_id' => 1, 'title' => 'e', 'sort' => 1]], [])[0]['groups']);
+
+// return_to 白名單：只有完全等於 'page' 才回獨立頁，其他任何值（含網址、大小寫變形、空白）一律回一般專區頁
+$base = 'https://x.test/modules/nkfish_tab/';
+check('backUrl page -> page.php', 'page.php?zone_id=5', Front::backUrl('page', 5));
+check('backUrl zone -> index.php?op=zone', 'index.php?op=zone&zone_id=5', Front::backUrl('zone', 5));
+check('backUrl evil url -> normal page', 'index.php?op=zone&zone_id=5', Front::backUrl('https://evil.example/', 5));
+check('backUrl empty -> normal page', 'index.php?op=zone&zone_id=5', Front::backUrl('', 5));
+check('backUrl PAGE -> normal page', 'index.php?op=zone&zone_id=5', Front::backUrl('PAGE', 5));
+check('backUrl " page" -> normal page', 'index.php?op=zone&zone_id=5', Front::backUrl(' page', 5));
+check('backUrl page with base', $base . 'page.php?zone_id=7', Front::backUrl('page', 7, $base));
+check('backUrl evil with base stays in module', $base . 'index.php?op=zone&zone_id=7', Front::backUrl('//evil.example/', 7, $base));
+check('zoneUrl standalone / normal', ['page.php?zone_id=3', 'index.php?op=zone&zone_id=3'], [Front::zoneUrl(3, true), Front::zoneUrl(3, false)]);
+
 echo "pass=$pass fail=$fail\n";
 exit($fail ? 1 : 0);

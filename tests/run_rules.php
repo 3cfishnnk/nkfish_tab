@@ -122,5 +122,63 @@ check('oversized GET', false, Rules::isOversizedPost('GET', [], [], 9999999, 209
 check('oversized lower post', true, Rules::isOversizedPost('post', [], [], 5, 4));
 check('oversized unlimited', false, Rules::isOversizedPost('POST', [], [], 9999999, 0));
 
+// Example: value validation（顯示樣式與色票）
+foreach ([['text', true], ['button', true], ['card', true], ['image_card', true], ['tile', true],
+    ['banner', false], ['', false], ['Card', false], ['card ', false]] as [$v, $e]) {
+    check('validStyle ' . $v, $e, Rules::validStyle($v));
+}
+foreach (Rules::COLORS as $c) {
+    check('validColor ' . $c, true, Rules::validColor($c));
+}
+check('validColor teal', true, Rules::validColor('teal'));
+check('validColor 空字串', true, Rules::validColor(''));
+check('validColor #ff0000', false, Rules::validColor('#ff0000'));
+check('validColor Blue 大小寫敏感', false, Rules::validColor('Blue'));
+check('COLORS 八色', 8, count(Rules::COLORS));
+
+// Example: column count validation（規格 Tab column count）＋邊界
+foreach ([[1, true], [6, true], [0, false], [7, false], ['abc', false]] as [$v, $e]) {
+    check('column count validation ' . var_export($v, true), $e, Rules::validColumns($v));
+}
+foreach ([[3, true], ['3', true], ['1', true], ['6', true], ['', false], ['3.5', false], [3.0, false], [-1, false],
+    ['-1', false], ['0', false], ['7', false], ['03', false], [' 3', false], ["3
+", false], [null, false], [true, false], [[], false]] as [$v, $e]) {
+    check('validColumns ' . var_export($v, true), $e, Rules::validColumns($v));
+}
+
+// isThumbName
+$h32 = str_repeat('a1', 16);
+foreach (['jpg', 'png', 'gif', 'webp', 'ico'] as $x) {
+    check('isThumbName ' . $x, true, Rules::isThumbName($h32 . '.' . $x));
+}
+check('isThumbName 副檔名不符', false, Rules::isThumbName($h32 . '.exe'));
+check('isThumbName 大寫十六進位', false, Rules::isThumbName(strtoupper($h32) . '.png'));
+check('isThumbName 長度不足', false, Rules::isThumbName(substr($h32, 1) . '.png'));
+check('isThumbName 路徑穿越', false, Rules::isThumbName('../' . $h32 . '.png'));
+check('isThumbName 結尾換行', false, Rules::isThumbName($h32 . ".png\n"));
+check('isThumbName 空字串', false, Rules::isThumbName(''));
+
+// isPublicIp：規格 address check 表 + 邊界
+foreach ([
+    ['203.0.113.5', false], ['8.8.8.8', true], ['10.0.0.1', false], ['172.20.0.1', false],
+    ['100.64.1.1', false], ['169.254.169.254', false], ['::1', false], ['fd00::1', false],
+    ['::ffff:127.0.0.1', false], ['2001:4860:4860::8888', true],
+    ['172.15.255.255', true], ['172.32.0.1', true], ['100.128.0.1', true], ['100.127.255.255', false],
+    ['0.0.0.0', false], ['255.255.255.255', false], ['224.0.0.1', false], ['198.19.255.255', false],
+    ['198.20.0.1', true], ['192.168.1.1', false], ['127.0.0.1', false], ['::', false],
+    ['fe80::1', false], ['ff02::1', false], ['2001:db8::1', false], ['::ffff:8.8.8.8', true],
+    ['::ffff:10.0.0.1', false], ['not-an-ip', false], ['', false], ['1.2.3', false], ['999.1.1.1', false],
+] as [$ip, $e]) {
+    check('isPublicIp ' . $ip, $e, Rules::isPublicIp($ip));
+}
+
+// IPv6 轉換位址：NAT64 / 6to4 / IPv4 相容先轉回 IPv4 再判斷
+foreach ([
+    ['64:ff9b::a00:1', false], ['64:ff9b::808:808', true], ['2002:0a00:0001::1', false],
+    ['2002:0808:0808::1', true], ['::a00:1', false], ['::808:808', true], ['::1', false], ['::', false],
+] as [$ip, $e]) {
+    check('isPublicIp v6 transition ' . $ip, $e, Rules::isPublicIp($ip));
+}
+
 echo "pass=$pass fail=$fail\n";
 exit($fail > 0 ? 1 : 0);

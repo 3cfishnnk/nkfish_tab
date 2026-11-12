@@ -3,7 +3,7 @@ $modversion = [];
 
 //---模組基本資訊---//
 $modversion['name'] = _MI_NKFISH_TAB_NAME;
-$modversion['version'] = '1.0.1';
+$modversion['version'] = '1.1.0';
 $modversion['description'] = _MI_NKFISH_TAB_DESC;
 $modversion['author'] = 'Your Name';
 $modversion['credits'] = 'XOOPS Community, TadTools';
@@ -56,6 +56,7 @@ $modversion['onUninstall'] = 'include/onUninstall.php';
 //---樣板設定---//
 $modversion['templates'][] = ['file' => 'nkfish_tab_admin.tpl', 'description' => '後台共同樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_index.tpl', 'description' => '前台共同樣板'];
+$modversion['templates'][] = ['file' => 'nkfish_tab_page.tpl', 'description' => '前台獨立專區頁（完整 HTML，無佈景）'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_index.tpl', 'description' => '前台專區列表子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_show.tpl', 'description' => '前台專區頁籤子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_admin_index.tpl', 'description' => '後台專區列表子樣板'];

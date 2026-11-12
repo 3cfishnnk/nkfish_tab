@@ -32,6 +32,40 @@ class Storage
         return self::root() . '/files';
     }
 
+    // 縮圖目錄（結尾不含斜線）：與一般檔案分開，由 thumb.php 把關送出
+    public static function thumbDir(): string
+    {
+        return self::root() . '/thumbs';
+    }
+
+    // 確保縮圖目錄與保護檔存在（首次寫入縮圖前呼叫）
+    public static function ensureThumbDir(): bool
+    {
+        return self::ensureThumbDirAt(self::root());
+    }
+
+    /** 在指定根目錄建立 thumbs/ 與保護檔，規則同 ensureDirAt。可用 CLI 對暫存目錄測試 */
+    public static function ensureThumbDirAt(string $root): bool
+    {
+        $root = rtrim($root, '/\\');
+        $dir = $root . '/thumbs';
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            return false;
+        }
+        $files = [
+            $dir . '/.htaccess' => self::HTACCESS,
+            $dir . '/index.html' => '',
+            $root . '/index.html' => '',
+        ];
+        foreach ($files as $path => $content) {
+            if (!is_file($path) && false === @file_put_contents($path, $content)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // 確保檔案目錄與保護檔存在（安裝、上傳、升級共用）
     public static function ensureDir(): bool
     {

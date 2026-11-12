@@ -4,7 +4,7 @@ namespace XoopsModules\Nkfish_tab;
 
 /**
  * 專區管理（後台）。validate／writeAllowed 是純函式，可在 CLI 測試；其餘碰資料庫。
- * 輸入陣列鍵：title、description、sort、enabled、pass、clear。
+ * 輸入陣列鍵：title、description、sort、enabled、standalone、pass、clear。
  */
 final class Zone
 {
@@ -39,10 +39,10 @@ final class Zone
     public static function all(): array
     {
         $db = $GLOBALS['xoopsDB'];
-        $sql = 'SELECT z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, COUNT(t.`tab_id`) AS tab_count,'
+        $sql = 'SELECT z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`standalone`, COUNT(t.`tab_id`) AS tab_count,'
             . ' (SELECT COUNT(*) FROM `' . self::table('item') . '` i INNER JOIN `' . self::table('tab') . '` t2 ON t2.`tab_id` = i.`tab_id` WHERE t2.`zone_id` = z.`zone_id`) AS item_count'
             . ' FROM `' . self::table('zone') . '` z LEFT JOIN `' . self::table('tab') . '` t ON t.`zone_id` = z.`zone_id`'
-            . ' GROUP BY z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`'
+            . ' GROUP BY z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`standalone`'
             . ' ORDER BY z.`sort`, z.`zone_id`';
         $res = $db->queryF($sql);
         $rows = [];
@@ -54,6 +54,7 @@ final class Zone
                 'has_pass' => ((string) $r['pass_hash']) !== '',
                 'sort' => (int) $r['sort'],
                 'enabled' => (int) $r['enabled'],
+                'standalone' => (int) $r['standalone'],
                 'tab_count' => (int) $r['tab_count'],
                 'item_count' => (int) $r['item_count'],
             ];
@@ -87,9 +88,9 @@ final class Zone
         $db = $GLOBALS['xoopsDB'];
         $now = time();
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
-        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `create_time`, `update_time`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `standalone`, `create_time`, `update_time`) VALUES ('
             . "'" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape((string) ($in['description'] ?? '')) . "', '" . $db->escape($hash) . "', "
-            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . $now . ', ' . $now . ')';
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['standalone']) ? 0 : 1) . ', ' . $now . ', ' . $now . ')';
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
         }
@@ -114,6 +115,7 @@ final class Zone
             . "`description` = '" . $db->escape((string) ($in['description'] ?? '')) . "', "
             . "`pass_hash` = '" . $db->escape($hash) . "', "
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
+            . ', `standalone` = ' . (empty($in['standalone']) ? 0 : 1)
             . ', `update_time` = ' . time() . ' WHERE `zone_id` = ' . (int) $id;
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => (int) $id];

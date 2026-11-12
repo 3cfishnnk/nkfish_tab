@@ -49,5 +49,27 @@ check('removeAt again ok', true, Storage::removeAt($root));
 
 @rmdir($base);
 
+// thumbs 目錄：獨立於 files、首次寫入才建立、保護檔不覆寫、移除模組時一起刪
+$troot = $base . '/nkfish_tab';
+Storage::removeAt($troot);
+check('thumbs 尚未建立', false, is_dir($troot . '/thumbs'));
+check('ensureThumbDirAt ok', true, Storage::ensureThumbDirAt($troot));
+check('thumbs dir exists', true, is_dir($troot . '/thumbs'));
+check('thumbs htaccess denies', true, strpos((string) @file_get_contents($troot . '/thumbs/.htaccess'), 'Require all denied') !== false);
+check('thumbs index exists', true, is_file($troot . '/thumbs/index.html'));
+check('ensureThumbDirAt 不建 files', false, is_dir($troot . '/files'));
+file_put_contents($troot . '/thumbs/.htaccess', 'custom');
+file_put_contents($troot . '/thumbs/a.png', 'x');
+check('thumbs second run ok', true, Storage::ensureThumbDirAt($troot . '/'));
+check('thumbs htaccess kept', 'custom', file_get_contents($troot . '/thumbs/.htaccess'));
+check('thumbs file kept', 'x', file_get_contents($troot . '/thumbs/a.png'));
+Storage::ensureDirAt($troot);
+check('files 與 thumbs 並存', true, is_dir($troot . '/files') && is_dir($troot . '/thumbs'));
+Storage::useRoot($troot);
+check('thumbDir 路徑', $troot . '/thumbs', Storage::thumbDir());
+Storage::useRoot(null);
+check('removeAt 連 thumbs 一起刪', true, Storage::removeAt($troot));
+check('thumbs 隨根目錄移除', false, file_exists($troot));
+
 echo 'pass=' . $pass . ' fail=' . $fail . "\n";
 exit($fail > 0 ? 1 : 0);

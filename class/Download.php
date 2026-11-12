@@ -43,6 +43,61 @@ final class Download
         return ['action' => 'send', 'zone_id' => $zoneId, 'tab_id' => 0];
     }
 
+    /**
+     * 縮圖送出關卡（純函式）。回傳 ['action' => 'send_thumb'|'send_own'|'404']；未通過一律 404，不轉址。
+     * $hasThumb = 縮圖檔名合法且檔案存在；$ownImage = 檔案型項目本身是圖片檔（jpg/jpeg/png/gif）且檔案存在。
+     */
+    public static function decideThumb(?array $row, bool $canView, bool $tabPassed, bool $hasThumb, bool $ownImage, bool $isAdmin = false): array
+    {
+        $no = ['action' => '404'];
+        if (null === $row) {
+            return $no;
+        }
+        // $isAdmin（模組管理者，後台預覽）略過啟用與密碼檢查；只限縮圖，decide（檔案下載）不受影響
+        if (!$isAdmin) {
+            if (empty((int) ($row['item_enabled'] ?? 0)) || empty((int) ($row['tab_enabled'] ?? 0)) || empty((int) ($row['zone_enabled'] ?? 0))) {
+                return $no;
+            }
+            if (!empty((int) ($row['has_pass'] ?? 0)) && !$canView) {
+                return $no;
+            }
+            if (!empty((int) ($row['tab_has_pass'] ?? 0)) && !$tabPassed) {
+                return $no;
+            }
+        }
+        if ($hasThumb) {
+            return ['action' => 'send_thumb'];
+        }
+        if ('file' === ($row['type'] ?? '') && $ownImage) {
+            return ['action' => 'send_own'];
+        }
+
+        return $no;
+    }
+
+    /**
+     * 由檔案路徑判斷圖片 mime（getimagesize，不整檔讀入）；只接受 JPEG/PNG/GIF，$allowIco 為真時加收 ICO 與 WebP（縮圖專用）。
+     * 判斷不到或格式不收回 null。
+     */
+    public static function fileMime(string $path, bool $allowIco): ?string
+    {
+        if (!is_file($path)) {
+            return null;
+        }
+        $info = @getimagesize($path);
+        if (!$info || empty($info[2])) {
+            return null;
+        }
+        $map = [IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png', IMAGETYPE_GIF => 'image/gif'];
+        if ($allowIco) {
+            // 縮圖模式（$allowIco 真）：自動擷取的縮圖也可能是 WebP／ICO
+            $map[IMAGETYPE_ICO] = 'image/x-icon';
+            $map[IMAGETYPE_WEBP] = 'image/webp';
+        }
+
+        return $map[$info[2]] ?? null;
+    }
+
     /** Content-Disposition 值：ASCII 後備名 + RFC 5987 的 UTF-8 檔名 */
     public static function dispositionHeader(string $origName): string
     {
@@ -60,7 +115,7 @@ final class Download
     public static function fetchRow(int $itemId): ?array
     {
         $db = $GLOBALS['xoopsDB'];
-        $sql = 'SELECT i.`item_id`, i.`type`, i.`file_name`, i.`orig_name`, i.`enabled` AS item_enabled,'
+        $sql = 'SELECT i.`item_id`, i.`type`, i.`file_name`, i.`orig_name`, i.`thumb_name`, i.`enabled` AS item_enabled,'
             . ' t.`tab_id`, t.`enabled` AS tab_enabled, t.`pass_hash` AS tab_pass_hash, z.`zone_id`, z.`enabled` AS zone_enabled, z.`pass_hash`'
             . ' FROM `' . $db->prefix('nkfish_tab_item') . '` i'
             . ' JOIN `' . $db->prefix('nkfish_tab_tab') . '` t ON t.`tab_id` = i.`tab_id`'
@@ -76,6 +131,7 @@ final class Download
             'type' => (string) $r['type'],
             'file_name' => (string) $r['file_name'],
             'orig_name' => (string) $r['orig_name'],
+            'thumb_name' => (string) $r['thumb_name'],
             'item_enabled' => (int) $r['item_enabled'],
             'tab_enabled' => (int) $r['tab_enabled'],
             'tab_id' => (int) $r['tab_id'],

@@ -9,6 +9,10 @@ final class Rules
 {
     const ALLOWED_EXT = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'zip', 'jpg', 'jpeg', 'png', 'gif'];
 
+    // 前臺顯示樣式（text 為預設）與預設色票八色 key
+    const STYLES = ['text', 'button', 'card', 'image_card', 'tile'];
+    const COLORS = ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'teal', 'gray'];
+
     const SORT_MIN = 0;
     const SORT_MAX = 32767;
 
@@ -49,6 +53,28 @@ final class Rules
         return in_array(strtolower($p['scheme']), ['http', 'https'], true);
     }
 
+    /** 顯示樣式必須是五種之一（嚴格比對，空字串不算；空值轉 text 由呼叫端處理） */
+    public static function validStyle(string $style): bool
+    {
+        return in_array($style, self::STYLES, true);
+    }
+
+    /** 頁籤每列欄數：只接受整數 1–6（整數型別或純數字字串；'3.5'、'abc'、空字串、0、7 都不行） */
+    public static function validColumns($v): bool
+    {
+        if (is_int($v)) {
+            return $v >= 1 && $v <= 6;
+        }
+
+        return is_string($v) && preg_match('/\A[1-6]\z/', $v) === 1;
+    }
+
+    /** 色票：八色 key 或空字串（空字串表示用樣式預設色） */
+    public static function validColor(string $color): bool
+    {
+        return $color === '' || in_array($color, self::COLORS, true);
+    }
+
     /** 小寫副檔名（無副檔名回空字串） */
     public static function extOf(string $origName): string
     {
@@ -69,6 +95,65 @@ final class Rules
     public static function isStoredName(string $name): bool
     {
         return (bool) preg_match('/^[0-9a-f]{32}\.(' . implode('|', self::ALLOWED_EXT) . ')$/D', $name);
+    }
+
+    /** 縮圖檔名：32 個小寫十六進位 + 點 + jpg|png|gif|webp|ico */
+    public static function isThumbName(string $name): bool
+    {
+        return (bool) preg_match('/^[0-9a-f]{32}\.(jpg|png|gif|webp|ico)$/D', $name);
+    }
+
+    const BLOCKED_V4 = [
+        '0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12',
+        '192.0.0.0/24', '192.0.2.0/24', '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24',
+        '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4',
+    ];
+    const BLOCKED_V6 = ['::/128', '::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8', '2001:db8::/32'];
+
+    /** 位址是否為可對外連線的公開位址（黑名單 CIDR；無效字串回 false） */
+    public static function isPublicIp(string $ip): bool
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return false;
+        }
+        if (strlen($bin) === 16) {
+            // IPv4-mapped ::ffff:0:0/96 先轉回 IPv4
+            if (substr($bin, 0, 12) === str_repeat("\x00", 10) . "\xff\xff") {
+                $bin = substr($bin, 12);
+            } elseif (substr($bin, 0, 12) === "\x00\x64\xff\x9b" . str_repeat("\x00", 8)) {
+                $bin = substr($bin, 12); // NAT64 64:ff9b::/96，取最後 32 位元
+            } elseif (substr($bin, 0, 2) === "\x20\x02") {
+                $bin = substr($bin, 2, 4); // 6to4 2002::/16，取第 3–6 位元組
+            } elseif (substr($bin, 0, 12) === str_repeat("\x00", 12) && $bin !== str_repeat("\x00", 16)
+                && $bin !== str_repeat("\x00", 15) . "\x01") {
+                $bin = substr($bin, 12); // IPv4 相容 ::/96（:: 與 ::1 照原規則拒絕）
+            }
+        }
+        $list = strlen($bin) === 4 ? self::BLOCKED_V4 : self::BLOCKED_V6;
+        foreach ($list as $cidr) {
+            [$net, $bits] = explode('/', $cidr);
+            if (self::cidrMatch($bin, inet_pton($net), (int) $bits)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function cidrMatch(string $bin, string $net, int $bits): bool
+    {
+        $full = intdiv($bits, 8);
+        if ($full > 0 && substr($bin, 0, $full) !== substr($net, 0, $full)) {
+            return false;
+        }
+        $rem = $bits % 8;
+        if ($rem === 0) {
+            return true;
+        }
+        $mask = (0xFF << (8 - $rem)) & 0xFF;
+
+        return (ord($bin[$full]) & $mask) === (ord($net[$full]) & $mask);
     }
 
     /** php.ini 大小字串轉位元組；無法解析視為 0 */

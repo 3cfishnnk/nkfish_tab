@@ -4,13 +4,13 @@ namespace XoopsModules\Nkfish_tab;
 
 /**
  * 頁籤管理（後台）。validate 是純函式，可在 CLI 測試；其餘碰資料庫。
- * 輸入陣列鍵：title、sort、enabled、pass、clear。
+ * 輸入陣列鍵：title、sort、enabled、pass、clear、columns（每列欄數 1–6；沒給時新增用 3、修改維持原值）。
  */
 final class Tab
 {
     const TITLE_MAX = 100;
 
-    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long */
+    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、columns_invalid */
     public static function validate(array $in): array
     {
         $errors = [];
@@ -19,6 +19,9 @@ final class Tab
             $errors[] = 'title_required';
         } elseif ($len > self::TITLE_MAX) {
             $errors[] = 'title_too_long';
+        }
+        if (array_key_exists('columns', $in) && !Rules::validColumns($in['columns'])) {
+            $errors[] = 'columns_invalid';
         }
 
         return $errors;
@@ -38,10 +41,10 @@ final class Tab
     public static function all(int $zoneId): array
     {
         $db = $GLOBALS['xoopsDB'];
-        $sql = 'SELECT t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, COUNT(i.`item_id`) AS item_count'
+        $sql = 'SELECT t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`, COUNT(i.`item_id`) AS item_count'
             . ' FROM `' . self::table('tab') . '` t LEFT JOIN `' . self::table('item') . '` i ON i.`tab_id` = t.`tab_id`'
             . ' WHERE t.`zone_id` = ' . (int) $zoneId
-            . ' GROUP BY t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`'
+            . ' GROUP BY t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`'
             . ' ORDER BY t.`sort`, t.`tab_id`';
         $res = $db->queryF($sql);
         $rows = [];
@@ -53,6 +56,7 @@ final class Tab
                 'has_pass' => ((string) $r['pass_hash']) !== '',
                 'sort' => (int) $r['sort'],
                 'enabled' => (int) $r['enabled'],
+                'columns' => (int) $r['columns'],
                 'item_count' => (int) $r['item_count'],
             ];
         }
@@ -82,9 +86,9 @@ final class Tab
         }
         $db = $GLOBALS['xoopsDB'];
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
-        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`, `columns`) VALUES ('
             . (int) $zoneId . ", '" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape($hash) . "', "
-            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ')';
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (int) ($in['columns'] ?? 3) . ')';
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
         }
@@ -92,7 +96,7 @@ final class Tab
         return ['ok' => true, 'errors' => [], 'id' => (int) $db->getInsertId()];
     }
 
-    /** 快速新增：只給名稱，排序排在該專區最後（最大 sort＋1，上限 32767），啟用，不設密碼；回傳同 store */
+    /** 快速新增：只給名稱，排序排在該專區最後（最大 sort＋1，上限 32767），啟用，每列 3 欄，不設密碼；回傳同 store */
     public static function quickStore(int $zoneId, string $title): array
     {
         $db = $GLOBALS['xoopsDB'];
@@ -100,7 +104,7 @@ final class Tab
         $row = $res ? $db->fetchArray($res) : false;
         $max = (is_array($row) && $row['m'] !== null) ? (int) $row['m'] : 0;
 
-        return self::store($zoneId, ['title' => $title, 'sort' => $max + 1, 'enabled' => 1]);
+        return self::store($zoneId, ['title' => $title, 'sort' => $max + 1, 'enabled' => 1, 'columns' => 3]);
     }
 
     /** @return array{ok:bool,errors:array,id:int} 頁籤不存在回 errors=['not_found']；不改變所屬專區 */
@@ -119,6 +123,7 @@ final class Tab
         $sql = 'UPDATE `' . self::table('tab') . "` SET `title` = '" . $db->escape(trim((string) $in['title'])) . "', "
             . "`pass_hash` = '" . $db->escape($hash) . "', "
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
+            . ', `columns` = ' . (array_key_exists('columns', $in) ? (int) $in['columns'] : (Rules::validColumns($cur['columns'] ?? 3) ? (int) $cur['columns'] : 3))
             . ' WHERE `tab_id` = ' . (int) $id;
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => (int) $id];

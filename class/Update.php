@@ -2,6 +2,8 @@
 // 模組升級時要做的資料表調整。每一項調整寫成一組 chk_N()（檢查是否需要）與 go_N()（執行調整），
 // 並在 include/onUpdate.php 依序呼叫。檢查要能重複執行：已經調整過的網站，chk_N() 必須回傳 false。
 // chk_1／go_1：頁籤表新增 pass_hash（頁籤通關密碼雜湊）。
+// chk_2／go_2：項目表新增 display_style、color、recommender、thumb_name、thumb_source 五欄（顯示樣式與縮圖）。
+// chk_3／go_3：頁籤表新增 columns（每列欄數，預設 3）、專區表新增 standalone（獨立頁面，預設 0）。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -28,5 +30,69 @@ class Update
         $sql = 'ALTER TABLE `' . $table . "` ADD `pass_hash` varchar(255) NOT NULL DEFAULT '' COMMENT '頁籤通關密碼雜湊，空字串表示不需密碼' AFTER `title`";
 
         return (bool) $xoopsDB->queryF($sql);
+    }
+
+    /** 需要補項目樣式欄位時回傳 true（以 display_style 是否存在判斷；已存在回 false） */
+    public static function chk_2(): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix('nkfish_tab_item');
+        $res = $xoopsDB->queryF('SHOW COLUMNS FROM `' . $table . "` LIKE 'display_style'");
+        if (!$res) {
+            return false;
+        }
+
+        return $xoopsDB->getRowsNum($res) < 1;
+    }
+
+    /** 一次補五個欄位；既有項目 display_style 為 text、其餘為空字串。成功回 true */
+    public static function go_2($module = null): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix('nkfish_tab_item');
+        $sql = 'ALTER TABLE `' . $table . '`'
+            . " ADD `display_style` varchar(10) NOT NULL DEFAULT 'text' COMMENT '前臺顯示樣式：text／button／card／image_card／tile',"
+            . " ADD `color` varchar(10) NOT NULL DEFAULT '' COMMENT '色票 key，空字串表示用樣式預設色',"
+            . " ADD `recommender` varchar(50) NOT NULL DEFAULT '' COMMENT '推薦人',"
+            . " ADD `thumb_name` varchar(64) NOT NULL DEFAULT '' COMMENT '縮圖儲存檔名',"
+            . " ADD `thumb_source` varchar(10) NOT NULL DEFAULT '' COMMENT '縮圖來源：auto／manual／空字串'";
+
+        return (bool) $xoopsDB->queryF($sql);
+    }
+
+    /** 欄位是否存在（內部用） */
+    private static function hasColumn(string $shortTable, string $column): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix($shortTable);
+        $res = $xoopsDB->queryF('SHOW COLUMNS FROM `' . $table . "` LIKE '" . $column . "'");
+
+        return $res && $xoopsDB->getRowsNum($res) > 0;
+    }
+
+    /** 頁籤表缺 columns 或專區表缺 standalone 任一時回傳 true */
+    public static function chk_3(): bool
+    {
+        return !self::hasColumn('nkfish_tab_tab', 'columns') || !self::hasColumn('nkfish_tab_zone', 'standalone');
+    }
+
+    /** 補頁籤 columns（既有頁籤為 3）與專區 standalone（既有專區為 0）；各欄先查是否存在，可重複執行。成功回 true */
+    public static function go_3($module = null): bool
+    {
+        global $xoopsDB;
+        if (!self::hasColumn('nkfish_tab_tab', 'columns')) {
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_tab') . "` ADD `columns` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '每列欄數 1-6'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasColumn('nkfish_tab_zone', 'standalone')) {
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `standalone` tinyint(1) NOT NULL DEFAULT 0 COMMENT '以獨立頁面顯示'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -11,10 +11,12 @@ final class Item
 {
     const TITLE_MAX = 200;
     const TYPES = ['link', 'file'];
+    const RECOMMENDER_MAX = 50;
 
     /**
      * 驗證文字欄位，回傳錯誤碼陣列（空陣列表示通過）：
-     * type_invalid、title_required、title_too_long、url_invalid（只在 type=link 檢查）。
+     * type_invalid、title_required、title_too_long、url_invalid（只在 type=link 檢查）、
+     * style_invalid（display_style 空字串視為 text）、color_invalid（空字串合法）、recommender_too_long（>50 字）。
      * 是否有上傳檔案不在這裡檢查（見 store／update）。
      */
     public static function validate(array $in): array
@@ -33,8 +35,204 @@ final class Item
         if ($type === 'link' && !Rules::validUrl((string) ($in['url'] ?? ''))) {
             $errors[] = 'url_invalid';
         }
+        $style = (string) ($in['display_style'] ?? '');
+        if ($style !== '' && !Rules::validStyle($style)) {
+            $errors[] = 'style_invalid';
+        }
+        if (!Rules::validColor((string) ($in['color'] ?? ''))) {
+            $errors[] = 'color_invalid';
+        }
+        if (mb_strlen(trim((string) ($in['recommender'] ?? '')), 'UTF-8') > self::RECOMMENDER_MAX) {
+            $errors[] = 'recommender_too_long';
+        }
 
         return $errors;
+    }
+
+    const THUMB_MAX = 2097152; // 手動上傳縮圖上限 2 MB
+    const THUMB_EXT = ['jpg', 'png', 'gif', 'webp', 'ico'];
+
+    /** display_style 空字串視為 text */
+    private static function styleOf(array $in): string
+    {
+        $s = (string) ($in['display_style'] ?? '');
+
+        return $s === '' ? 'text' : $s;
+    }
+
+    /**
+     * 決定這次存檔後縮圖該怎麼處理（純函式）：
+     * 'capture'（擷取）、'keep'（有縮圖且不動）、'clear'（刪除縮圖）、'none'（沒有縮圖也不處理）。
+     * $cur：存檔前的項目列（新增時 null）；$in：本次輸入（type、url）。
+     * 優先序：同次手動上傳 → none；連結且重新擷取 → capture；移除縮圖 → clear；非連結 → 刪 auto 縮圖（manual 保留）；
+     * 新增連結 → capture；網址沒變 → keep／none；網址變更：目前是 manual → keep，否則 capture。
+     */
+    public static function thumbPlan(?array $cur, array $in, bool $manualUploaded, bool $recapture, bool $remove): string
+    {
+        $isLink = (string) ($in['type'] ?? '') === 'link';
+        $hasThumb = $cur !== null && (string) ($cur['thumb_name'] ?? '') !== '';
+        $source = $cur !== null ? (string) ($cur['thumb_source'] ?? '') : '';
+        if ($manualUploaded) {
+            return 'none';
+        }
+        if ($isLink && $recapture) {
+            return 'capture';
+        }
+        if ($remove) {
+            return $hasThumb ? 'clear' : 'none';
+        }
+        if (!$isLink) {
+            return ($hasThumb && $source === 'auto') ? 'clear' : ($hasThumb ? 'keep' : 'none');
+        }
+        if ($cur === null) {
+            return 'capture';
+        }
+        $changed = (string) ($cur['type'] ?? '') !== 'link' || trim((string) ($cur['url'] ?? '')) !== trim((string) ($in['url'] ?? ''));
+        if (!$changed) {
+            return $hasThumb ? 'keep' : 'none';
+        }
+        if ($hasThumb && $source === 'manual') {
+            return 'keep';
+        }
+
+        return 'capture';
+    }
+
+    /**
+     * 檢查手動上傳的縮圖（不寫檔）。回傳 ['ok','none','error','bytes','ext']；
+     * error：thumb_type（內容不是 JPEG/PNG/GIF/WebP，ICO 也算不合法）、thumb_size（>2 MB）、thumb_upload。none=true 表示沒選檔。
+     */
+    public static function prepareThumb(?array $file, ?callable $isUploaded = null): array
+    {
+        $r = static fn(bool $ok, bool $none, string $e, string $b = '', string $x = ''): array => ['ok' => $ok, 'none' => $none, 'error' => $e, 'bytes' => $b, 'ext' => $x];
+        if (!self::hasUpload($file)) {
+            return $r(true, true, '');
+        }
+        $err = (int) $file['error'];
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+            return $r(false, false, 'thumb_size');
+        }
+        if ($err !== UPLOAD_ERR_OK) {
+            return $r(false, false, 'thumb_upload');
+        }
+        if ((int) ($file['size'] ?? 0) > self::THUMB_MAX) {
+            return $r(false, false, 'thumb_size');
+        }
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        $check = $isUploaded ?? 'is_uploaded_file';
+        if ($tmp === '' || !$check($tmp)) {
+            return $r(false, false, 'thumb_upload');
+        }
+        $bytes = @file_get_contents($tmp, false, null, 0, self::THUMB_MAX + 1);
+        if (!is_string($bytes)) {
+            return $r(false, false, 'thumb_upload');
+        }
+        if (strlen($bytes) > self::THUMB_MAX) {
+            return $r(false, false, 'thumb_size');
+        }
+        $info = Thumb::detectImage($bytes);
+        // 手動上傳只收 JPEG／PNG／GIF／WebP；ICO 只給自動擷取的 favicon 用
+        if ($info === null || (string) ($info['ext'] ?? '') === 'ico') {
+            return $r(false, false, 'thumb_type');
+        }
+        $n = Thumb::normalize($bytes, $info);
+        $ext = (string) ($n['ext'] ?? '');
+        if (($n['bytes'] ?? '') === '' || !in_array($ext, self::THUMB_EXT, true) || $ext === 'ico') {
+            return $r(false, false, 'thumb_type');
+        }
+
+        return $r(true, false, '', (string) $n['bytes'], $ext);
+    }
+
+    /** 把縮圖位元組寫進縮圖目錄，回傳儲存檔名；失敗回空字串 */
+    private static function writeThumb(string $bytes, string $ext): string
+    {
+        if (!Storage::ensureThumbDir()) {
+            return '';
+        }
+        $name = Rules::newStoredName($ext);
+
+        return @file_put_contents(Storage::thumbDir() . '/' . $name, $bytes) === false ? '' : $name;
+    }
+
+    private static function setThumbColumns(int $id, string $name, string $source): bool
+    {
+        $db = $GLOBALS['xoopsDB'];
+
+        return (bool) $db->queryF('UPDATE `' . self::table('item') . "` SET `thumb_name` = '" . $db->escape($name) . "', `thumb_source` = '" . $db->escape($source)
+            . "' WHERE `item_id` = " . (int) $id);
+    }
+
+    /**
+     * 項目存檔成功後處理縮圖，回傳結果碼：
+     * 'manual'（套用手動上傳）、'manual_failed'（寫檔失敗，原縮圖不動）、'captured'、'capture_failed'、'cleared'、'kept'、'none'。
+     * 擷取失敗只回碼，不影響項目；失敗時：網址變更且舊縮圖是 auto、或本次勾了移除，才刪舊縮圖。
+     */
+    public static function applyThumb(int $id, ?array $cur, array $in, ?array $prepared, bool $recapture, bool $remove): string
+    {
+        $oldName = $cur !== null ? (string) ($cur['thumb_name'] ?? '') : '';
+        $oldSource = $cur !== null ? (string) ($cur['thumb_source'] ?? '') : '';
+        if ($prepared !== null && !$prepared['none']) {
+            $name = self::writeThumb($prepared['bytes'], $prepared['ext']);
+            if ($name === '' || !self::setThumbColumns($id, $name, 'manual')) {
+                self::deleteThumb($name);
+
+                return 'manual_failed';
+            }
+            self::deleteThumb($oldName);
+
+            return 'manual';
+        }
+        $plan = self::thumbPlan($cur, $in, false, $recapture, $remove);
+        if ($plan === 'clear') {
+            self::setThumbColumns($id, '', '');
+            self::deleteThumb($oldName);
+
+            return 'cleared';
+        }
+        if ($plan === 'capture') {
+            $cap = Thumb::capture(trim((string) ($in['url'] ?? '')));
+            if ($cap['ok'] && self::setThumbColumns($id, (string) $cap['name'], 'auto')) {
+                self::deleteThumb($oldName);
+
+                return 'captured';
+            }
+            if ($cap['ok']) {
+                self::deleteThumb((string) $cap['name']);
+            }
+            $urlChanged = $cur === null || (string) ($cur['type'] ?? '') !== 'link' || trim((string) ($cur['url'] ?? '')) !== trim((string) ($in['url'] ?? ''));
+            if ($oldName !== '' && (($oldSource === 'auto' && $urlChanged) || $remove)) {
+                self::setThumbColumns($id, '', '');
+                self::deleteThumb($oldName);
+            }
+
+            return 'capture_failed';
+        }
+
+        return $plan === 'keep' ? 'kept' : 'none';
+    }
+
+    /**
+     * 後台存檔的完整流程（新增 $id=0，修改 $id>0）：先驗證手動縮圖（失敗不改項目）→ 寫項目 → 套用縮圖。
+     * 回傳 store／update 的結果加上 'thumb'（applyThumb 的結果碼；項目沒存成功時為空字串）。
+     * 擷取失敗（thumb=capture_failed）不影響 ok。
+     */
+    public static function save(int $tabId, int $id, array $in, ?array $file, ?array $thumbFile, bool $recapture, bool $remove, ?callable $isUploaded = null, ?callable $mover = null, ?int $limit = null, int $uid = 0): array
+    {
+        $cur = $id > 0 ? self::find($id) : null;
+        $prep = self::prepareThumb($thumbFile, $isUploaded);
+        if (!$prep['ok']) {
+            $errors = array_merge(self::validate($in), [$prep['error']]);
+
+            return ['ok' => false, 'errors' => $errors, 'id' => $id, 'thumb' => ''];
+        }
+        $r = $id > 0 ? self::update($id, $in, $file, $isUploaded, $mover, $limit) : self::store($tabId, $in, $file, $isUploaded, $mover, $limit, $uid);
+        $r['thumb'] = '';
+        if ($r['ok']) {
+            $r['thumb'] = self::applyThumb((int) $r['id'], $cur, $in, $prep, $recapture, $remove);
+        }
+
+        return $r;
     }
 
     /** 這個 $_FILES 欄位是否真的有選檔（沒選檔或格式不對都算沒有） */
@@ -112,6 +310,17 @@ final class Item
         }
     }
 
+    /** 刪除縮圖檔：名稱必須符合縮圖檔名格式才 unlink（只動 Storage::thumbDir()） */
+    public static function deleteThumb(string $name): void
+    {
+        if ($name !== '' && Rules::isThumbName($name)) {
+            $path = Storage::thumbDir() . '/' . $name;
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+    }
+
     /** acceptUpload 的錯誤碼 → 本類別的錯誤碼 */
     private static function uploadErrorCode(string $e): string
     {
@@ -160,6 +369,11 @@ final class Item
                 'sort' => (int) $r['sort'],
                 'enabled' => (int) $r['enabled'],
                 'new_window' => (int) $r['new_window'],
+                'display_style' => (string) ($r['display_style'] ?? 'text'),
+                'color' => (string) ($r['color'] ?? ''),
+                'recommender' => (string) ($r['recommender'] ?? ''),
+                'thumb_name' => (string) ($r['thumb_name'] ?? ''),
+                'thumb_source' => (string) ($r['thumb_source'] ?? ''),
             ];
         }
 
@@ -206,11 +420,12 @@ final class Item
         }
         $db = $GLOBALS['xoopsDB'];
         $now = time();
-        $sql = 'INSERT INTO `' . self::table('item') . '` (`tab_id`, `type`, `title`, `description`, `url`, `file_name`, `orig_name`, `file_size`, `sort`, `enabled`, `new_window`, `uid`, `create_time`, `update_time`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('item') . '` (`tab_id`, `type`, `title`, `description`, `url`, `file_name`, `orig_name`, `file_size`, `sort`, `enabled`, `new_window`, `uid`, `create_time`, `update_time`, `display_style`, `color`, `recommender`) VALUES ('
             . (int) $tabId . ", '" . $in['type'] . "', '" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape((string) ($in['description'] ?? '')) . "', "
             . "'" . $db->escape($isLink ? trim((string) $in['url']) : '') . "', '" . $db->escape($stored) . "', '" . $db->escape($orig) . "', " . $size . ', '
             . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['new_window']) ? 0 : 1) . ', '
-            . (int) $uid . ', ' . $now . ', ' . $now . ')';
+            . (int) $uid . ', ' . $now . ', ' . $now . ", '" . $db->escape(self::styleOf($in)) . "', '" . $db->escape((string) ($in['color'] ?? '')) . "', '"
+            . $db->escape(trim((string) ($in['recommender'] ?? ''))) . "')";
         if (!$db->queryF($sql)) {
             self::deleteStored($stored);
 
@@ -265,6 +480,8 @@ final class Item
             . "`file_name` = '" . $db->escape($stored) . "', `orig_name` = '" . $db->escape($orig) . "', `file_size` = " . $size . ', '
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
             . ', `new_window` = ' . (empty($in['new_window']) ? 0 : 1) . ', `update_time` = ' . time()
+            . ", `display_style` = '" . $db->escape(self::styleOf($in)) . "', `color` = '" . $db->escape((string) ($in['color'] ?? '')) . "', "
+            . "`recommender` = '" . $db->escape(trim((string) ($in['recommender'] ?? ''))) . "'"
             . ' WHERE `item_id` = ' . (int) $id;
         if (!$db->queryF($sql)) {
             self::deleteStored($newStored);

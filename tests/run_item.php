@@ -126,6 +126,20 @@ $r = Item::acceptUpload(['name' => 'a.pdf', 'tmp_name' => $tmp, 'size' => 7, 'er
 check('目錄不可建立回 dir', 'dir', $r['error']);
 Storage::useRoot($root);
 
+// ---- validate：顯示樣式、色票、推薦人（規格 value validation 表） ----
+$vb = ['type' => 'file', 'title' => 'x'];
+check('style image_card 合法', [], Item::validate($vb + ['display_style' => 'image_card']));
+check('style banner 不合法', ['style_invalid'], Item::validate($vb + ['display_style' => 'banner']));
+check('style 空字串視為 text', [], Item::validate($vb + ['display_style' => '']));
+check('style 缺少視為 text', [], Item::validate($vb));
+check('color teal 合法', [], Item::validate($vb + ['color' => 'teal']));
+check('color 空字串合法', [], Item::validate($vb + ['color' => '']));
+check('color #ff0000 不合法', ['color_invalid'], Item::validate($vb + ['color' => '#ff0000']));
+check('recommender 50 字合法', [], Item::validate($vb + ['recommender' => str_repeat('推', 50)]));
+check('recommender 51 字不合法', ['recommender_too_long'], Item::validate($vb + ['recommender' => str_repeat('推', 51)]));
+check('多個錯誤一起回', ['style_invalid', 'color_invalid', 'recommender_too_long'],
+    Item::validate($vb + ['display_style' => 'x', 'color' => 'x', 'recommender' => str_repeat('a', 51)]));
+
 // deleteStored 只刪格式正確的檔名
 $good = Rules::newStoredName('pdf');
 file_put_contents($dir . '/' . $good, 'g');
@@ -135,6 +149,25 @@ Item::deleteStored('keep.txt');
 check('格式不符不刪', true, is_file($dir . '/keep.txt'));
 Item::deleteStored($good);
 check('格式正確才刪', false, is_file($dir . '/' . $good));
+
+// deleteThumb 只刪格式正確的縮圖檔名
+Storage::ensureThumbDir();
+$tdir = Storage::thumbDir();
+$goodThumb = bin2hex(random_bytes(16)) . '.png';
+$badThumb = bin2hex(random_bytes(16)) . '.exe';
+file_put_contents($tdir . '/' . $goodThumb, 'g');
+file_put_contents($tdir . '/' . $badThumb, 'b');
+file_put_contents($tdir . '/keep.txt', 'k');
+Item::deleteThumb('../thumbs/keep.txt');
+Item::deleteThumb('keep.txt');
+Item::deleteThumb($badThumb);
+Item::deleteThumb(strtoupper(bin2hex(random_bytes(16))) . '.png'); // 大寫不合格式，不應動任何檔
+Item::deleteThumb('');
+check('縮圖檔名不符不刪 keep', true, is_file($tdir . '/keep.txt'));
+check('縮圖副檔名不符不刪', true, is_file($tdir . '/' . $badThumb));
+Item::deleteThumb($goodThumb);
+check('縮圖格式正確才刪', false, is_file($tdir . '/' . $goodThumb));
+check('deleteThumb 不影響 files 目錄', true, is_dir($dir));
 
 Storage::removeAt($root);
 foreach (glob($base . '/*') ?: [] as $f) {

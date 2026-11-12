@@ -139,9 +139,9 @@ a.ntb-zone-card { display: flex; flex-direction: column; gap: 6px; padding: 14px
 a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .ntb-zone-title { font-size: 1.15rem; font-weight: 700; }
 .ntb-zone-desc { color: #6c757d; font-size: .9rem; }
-.ntb-zone-head { margin-bottom: 12px; }
+.ntb-zone-head { margin-bottom: 12px; text-align: center; }
 .ntb-zone-h { margin: 8px 0; }
-.ntb-tabbar { display: none; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #dee2e6; margin-bottom: 14px; }
+.ntb-tabbar { display: none; flex-wrap: wrap; justify-content: center; gap: 4px; border-bottom: 2px solid #dee2e6; margin-bottom: 14px; }
 .ntb-tabs.ntb-js .ntb-tabbar { display: flex; }
 .ntb-tab-btn {
   padding: 7px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0;
@@ -166,3 +166,67 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 
 /* 僅供報讀器讀取（不依賴佈景的 Bootstrap） */
 .ntb-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ===== 項目顯示樣式：按鈕／卡片／圖片卡片／圖示方塊（grid 外框；text 仍用上面的 .ntb-items） ===== */
+/* 欄數：<576px 1 欄；576–991px 為 min(N,2) 欄；≥992px 為 N 欄。沒有 ntb-cols-N 時維持 3 欄（向下相容） */
+.ntb-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0 0 16px; }
+@media (min-width: 576px) and (max-width: 991px) {
+  .ntb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-1 { grid-template-columns: minmax(0, 1fr); }
+  .ntb-grid.ntb-cols-2, .ntb-grid.ntb-cols-3, .ntb-grid.ntb-cols-4, .ntb-grid.ntb-cols-5, .ntb-grid.ntb-cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 992px) {
+  .ntb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ntb-grid.ntb-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.ntb-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; margin: 0 0 16px; }
+.ntb-bt { display: flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.ntb-bt:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: currentColor; text-decoration: none; }
+a.ntb-bt:focus-visible, a.ntb-tile:focus-visible, a.ntb-card-link:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
+.ntb-card { position: relative; display: flex; gap: 12px; box-sizing: border-box; padding: 14px 16px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; color: #212529; }
+.ntb-card:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.ntb-card-body { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ntb-card-title { font-size: 1.05rem; }
+.ntb-card-link::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 8px; }
+.ntb-card-rec { margin-top: 2px; font-size: .9rem; }
+.ntb-card .ntb-file-meta { display: block; margin: 4px 0 0; }
+.ntb-card-image_card .ntb-thumb { flex: 0 0 100px; width: 100px; height: 76px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #dee2e6; border-radius: 4px; overflow: hidden; color: #495057; }
+.ntb-card-image_card .ntb-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.ntb-card-image_card .ntb-icon { width: 40px; height: 40px; }
+.ntb-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; padding: 12px 8px; border: 1px solid transparent; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.ntb-tile:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: currentColor; text-decoration: none; }
+.ntb-tile .ntb-thumb { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; }
+.ntb-tile .ntb-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.ntb-tile .ntb-icon { width: 48px; height: 48px; }
+/* 八色色票：淡底深字，每組對比 >= 4.5:1（測試會計算） */
+.ntb-c-blue { color: #1e3a8a; background-color: #dbeafe; }
+.ntb-c-purple { color: #4c1d95; background-color: #ede4fb; }
+.ntb-c-pink { color: #831843; background-color: #fce7f3; }
+.ntb-c-red { color: #7f1d1d; background-color: #fee2e2; }
+.ntb-c-orange { color: #7c2d12; background-color: #ffedd5; }
+.ntb-c-green { color: #14532d; background-color: #dcfce7; }
+.ntb-c-teal { color: #134e4a; background-color: #ccfbf1; }
+.ntb-c-gray { color: #212529; background-color: #e9ecef; }
+[class*="ntb-c-"] .ntb-item-link, [class*="ntb-c-"] .ntb-item-desc, [class*="ntb-c-"] .ntb-file-meta, [class*="ntb-c-"] .ntb-thumb { color: inherit; }
+
+/* ===== 獨立專區頁（page.php，無佈景）：補上沒有佈景 Bootstrap 時樣板用到的基本樣式，只作用在 .ntb-standalone 底下 ===== */
+body.ntb-standalone {
+  margin: 0; padding: 16px 0 32px; background: #fff; color: #212529;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem; line-height: 1.5;
+}
+.ntb-standalone main { max-width: 1140px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+.ntb-standalone *, .ntb-standalone *::before, .ntb-standalone *::after { box-sizing: border-box; }
+.ntb-standalone .alert { position: relative; padding: 12px 16px; margin: 0 0 16px; border: 1px solid transparent; border-radius: 6px; }
+.ntb-standalone .alert-danger { color: #58151c; background: #f8d7da; border-color: #f1aeb5; }
+.ntb-standalone .alert-info { color: #055160; background: #cff4fc; border-color: #9eeaf9; }
+.ntb-standalone .form-control {
+  display: block; width: 100%; max-width: 24rem; padding: 6px 12px; font: inherit; color: #212529;
+  background: #fff; border: 1px solid #ced4da; border-radius: 6px;
+}
+.ntb-standalone .form-control:focus { border-color: #86b7fe; outline: 0; box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }

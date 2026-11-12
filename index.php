@@ -14,64 +14,21 @@ require_once XOOPS_ROOT_PATH . '/header.php';
 $op = Request::getString('op');
 $zone_id = Request::getInt('zone_id');
 $tab_id = Request::getInt('tab_id');
+// 密碼表單送出後要回哪一頁：只接受固定值 page／zone，其他一律當 zone（Front::backUrl 內白名單，不採用請求帶的網址）
+$return_to = Request::getString('return_to', '', 'POST');
+$moduleBase = XOOPS_URL . '/modules/nkfish_tab/';
 
 /*-----------執行動作判斷區----------*/
 // 日後新增寫入類 op 時，須檢查 $is_module_admin 與 $GLOBALS['xoopsSecurity']->check()
 // （不要用 TadTools 的 Utility::xoops_security_check()）
 switch ($op) {
     case 'zone':
-        $zone = Front::zone($zone_id);
-        if (null === $zone) {
+        // 資料組裝與通關密碼關卡在 function.php，與獨立頁 page.php 共用
+        $pageData = nkfish_tab_zone_page_data($zone_id, $tab_id, Request::getString('flash'), 'zone');
+        if (null === $pageData) {
             redirect_header('index.php', 3, _MD_NKFISH_TAB_ZONE_NOT_FOUND);
         }
-        // 通關密碼關卡：Gate::viewerCanView 統一判斷（無密碼、管理者、session 已通過）。
-        // 資料讀取（Front::zone）與可見性（$canView）刻意分開；未通過時不呼叫 tabsWithItems。
-        $canView = Gate::viewerCanView($zone['zone_id']);
-        $gateError = '';
-        if (!$canView) {
-            $flash = Request::getString('flash');
-            if ('wrong' === $flash) {
-                $gateError = _MD_NKFISH_TAB_PASS_WRONG;
-            } elseif ('locked' === $flash) {
-                $gateError = sprintf(_MD_NKFISH_TAB_PASS_LOCKED, Gate::config()['minutes']);
-            } elseif ('token' === $flash) {
-                $gateError = _MD_NKFISH_TAB_PASS_TOKEN_ERROR;
-            }
-        }
-        $xoopsTpl->assign('zone', $zone);
-        $moduleName = (isset($xoopsModule) && is_object($xoopsModule)) ? (string) $xoopsModule->getVar('name') : '';
-        $xoopsTpl->assign('xoops_pagetitle', htmlspecialchars($zone['title'], ENT_QUOTES) . ('' !== $moduleName ? ' - ' . htmlspecialchars($moduleName, ENT_QUOTES) : ''));
-        $xoopsTpl->assign('can_view', $canView);
-        $xoopsTpl->assign('gate_error', $gateError);
-        $xoopsTpl->assign('token_html', $canView ? '' : $GLOBALS['xoopsSecurity']->getTokenHTML());
-        $tabs = $canView ? Front::tabsWithItems($zone['zone_id'], [Gate::class, 'tabPassed']) : [];
-        // 頁籤層：網址 tab_id 有效才採用；未通過頁籤的密碼表單各帶 token，錯誤訊息只掛在被送出的那個頁籤
-        $activeTab = 0;
-        foreach ($tabs as $t) {
-            if ($tab_id === $t['tab_id']) {
-                $activeTab = $t['tab_id'];
-            }
-        }
-        $tabFlash = Request::getString('flash');
-        foreach ($tabs as $k => $t) {
-            $tabs[$k]['error'] = '';
-            $tabs[$k]['token_html'] = '';
-            if (!$t['locked']) {
-                continue;
-            }
-            $tabs[$k]['token_html'] = $GLOBALS['xoopsSecurity']->getTokenHTML();
-            if ($activeTab === $t['tab_id']) {
-                if ('tab_wrong' === $tabFlash) {
-                    $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_WRONG, $t['title']);
-                } elseif ('tab_locked' === $tabFlash) {
-                    $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_LOCKED, $t['title'], Gate::config()['minutes']);
-                } elseif ('tab_token' === $tabFlash) {
-                    $tabs[$k]['error'] = sprintf(_MD_NKFISH_TAB_TAB_PASS_TOKEN_ERROR, $t['title']);
-                }
-            }
-        }
-        $xoopsTpl->assign('tabs', $tabs);
-        $xoopsTpl->assign('active_tab', $activeTab);
+        $xoopsTpl->assign($pageData);
         $op = 'zone_show';
         break;
 
@@ -81,7 +38,7 @@ switch ($op) {
             header('Location: ' . XOOPS_URL . '/modules/nkfish_tab/index.php');
             exit;
         }
-        $back = XOOPS_URL . '/modules/nkfish_tab/index.php?op=zone&zone_id=' . $zone['zone_id'];
+        $back = Front::backUrl($return_to, $zone['zone_id'], $moduleBase);
         if ('POST' !== ($_SERVER['REQUEST_METHOD'] ?? '') || !$GLOBALS['xoopsSecurity']->check()) {
             header('Location: ' . $back . '&flash=token');
             exit;
@@ -104,7 +61,7 @@ switch ($op) {
             header('Location: ' . XOOPS_URL . '/modules/nkfish_tab/index.php');
             exit;
         }
-        $zoneBack = XOOPS_URL . '/modules/nkfish_tab/index.php?op=zone&zone_id=' . $zone['zone_id'];
+        $zoneBack = Front::backUrl($return_to, $zone['zone_id'], $moduleBase);
         $isPost = 'POST' === ($_SERVER['REQUEST_METHOD'] ?? '');
         // 專區還沒通過：當作專區密碼請求，不檢查頁籤密碼，導回專區頁
         if (!Gate::viewerCanView($zone['zone_id'])) {

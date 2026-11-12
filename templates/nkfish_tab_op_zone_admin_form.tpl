@@ -1,4 +1,4 @@
-<{* 後台專區表單。變數：zone（title, description, sort, enabled；不含密碼）、zone_id、has_pass、errors、next_op、token_form、action_file *}>
+<{* 後台專區表單。變數：zone（title, description, sort, enabled, standalone；不含密碼）、zone_id、has_pass、errors、next_op、token_form、action_file *}>
 <{if $errors}>
     <div class="alert alert-danger">
         <ul class="mb-0">
@@ -22,6 +22,11 @@
     <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="zone_enabled" name="enabled" value="1"<{if $zone.enabled}> checked<{/if}>>
         <label class="form-check-label" for="zone_enabled"><{$smarty.const._AM_NKFISH_TAB_ZONE_ENABLED}></label>
+    </div>
+    <div class="mb-3 form-check">
+        <input type="checkbox" class="form-check-input" id="zone_standalone" name="standalone" value="1"<{if $zone.standalone}> checked<{/if}> aria-describedby="zone_standalone_help">
+        <label class="form-check-label" for="zone_standalone"><{$smarty.const._AM_NKFISH_TAB_ZONE_STANDALONE}></label>
+        <div class="form-text" id="zone_standalone_help"><{$smarty.const._AM_NKFISH_TAB_ZONE_STANDALONE_HELP}></div>
     </div>
     <div class="mb-3">
         <label class="form-label" for="zone_pass"><{$smarty.const._AM_NKFISH_TAB_ZONE_PASS}></label>

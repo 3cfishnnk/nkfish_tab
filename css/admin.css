@@ -264,3 +264,6 @@ div.CPbigTitle {
   height: 350px;
   overflow: auto;
 }
+/* 項目表單：顏色預覽色塊（顏色值來自 module.css 的 ntb-c-*） */
+.ntb-swatch { display: inline-block; width: 1.75rem; height: 1.75rem; border: 1px solid #6c757d; border-radius: 0.25rem; vertical-align: middle; background-color: #fff; }
+.ntb-thumb-preview { max-width: 12rem; max-height: 8rem; border: 1px solid #ced4da; border-radius: 0.25rem; background: #f8f9fa; object-fit: contain; }

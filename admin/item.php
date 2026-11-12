@@ -28,6 +28,9 @@ function nkfish_tab_item_input(): array
         'sort' => Request::getInt('sort', 0, 'POST'),
         'enabled' => Request::getInt('enabled', 0, 'POST'),
         'new_window' => Request::getInt('new_window', 0, 'POST'),
+        'display_style' => Request::getString('display_style', 'text', 'POST'),
+        'color' => Request::getString('color', '', 'POST'),
+        'recommender' => Request::getString('recommender', '', 'POST'),
     ];
 }
 
@@ -48,6 +51,12 @@ function nkfish_tab_item_error_texts(array $codes): array
         'not_found' => _AM_NKFISH_TAB_ERR_ITEM_NOT_FOUND,
         'tab_not_found' => _AM_NKFISH_TAB_ERR_TAB_NOT_FOUND,
         'db_error' => _AM_NKFISH_TAB_ERR_DB,
+        'style_invalid' => _AM_NKFISH_TAB_ERR_STYLE_INVALID,
+        'color_invalid' => _AM_NKFISH_TAB_ERR_COLOR_INVALID,
+        'recommender_too_long' => _AM_NKFISH_TAB_ERR_RECOMMENDER_TOO_LONG,
+        'thumb_type' => _AM_NKFISH_TAB_ERR_THUMB_TYPE,
+        'thumb_size' => _AM_NKFISH_TAB_ERR_THUMB_SIZE,
+        'thumb_upload' => _AM_NKFISH_TAB_ERR_THUMB_UPLOAD,
     ];
 
     return array_map(static fn($c) => $map[$c] ?? $c, $codes);
@@ -121,6 +130,20 @@ if (!$zoneRow) {
 $back = Workspace::url((int) $zoneRow['zone_id'], $tab_id);
 $uid = (isset($xoopsUser) && is_object($xoopsUser)) ? (int) $xoopsUser->uid() : 0;
 $upload = (isset($_FILES['file']) && is_array($_FILES['file'])) ? $_FILES['file'] : null;
+$thumbUpload = (isset($_FILES['thumb_file']) && is_array($_FILES['thumb_file'])) ? $_FILES['thumb_file'] : null;
+
+// 存檔成功後的導向訊息：縮圖處理異常時附在「已儲存」之後，讓管理者看得到
+function nkfish_tab_item_saved_message(string $thumb): string
+{
+    if ($thumb === 'capture_failed') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_CAPTURE_FAILED;
+    }
+    if ($thumb === 'manual_failed') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_MANUAL_FAILED;
+    }
+
+    return _AM_NKFISH_TAB_SAVED;
+}
 
 /*-----------執行動作判斷區----------*/
 switch ($op) {
@@ -128,7 +151,7 @@ switch ($op) {
         $now_op = 'item_admin_form';
         // 工作台的「新增連結」「上傳檔案」按鈕以 type=link|file 預選類型
         $type = Request::getString('type', 'link', 'GET') === 'file' ? 'file' : 'link';
-        nkfish_tab_item_form($tabRow, $zoneRow, ['type' => $type, 'title' => '', 'description' => '', 'url' => '', 'sort' => 0, 'enabled' => 1, 'new_window' => 0], 0, []);
+        nkfish_tab_item_form($tabRow, $zoneRow, ['type' => $type, 'title' => '', 'description' => '', 'url' => '', 'sort' => 0, 'enabled' => 1, 'new_window' => 0, 'display_style' => 'text', 'color' => '', 'recommender' => ''], 0, []);
         break;
 
     case 'item_edit':
@@ -147,15 +170,20 @@ switch ($op) {
             'new_window' => (int) $itemRow['new_window'],
             'orig_name' => (string) $itemRow['orig_name'],
             'file_size' => (int) $itemRow['file_size'],
+            'display_style' => (string) ($itemRow['display_style'] ?? 'text'),
+            'color' => (string) ($itemRow['color'] ?? ''),
+            'recommender' => (string) ($itemRow['recommender'] ?? ''),
+            'thumb_name' => (string) ($itemRow['thumb_name'] ?? ''),
+            'thumb_source' => (string) ($itemRow['thumb_source'] ?? ''),
         ], $item_id, []);
         break;
 
     case 'item_store':
         nkfish_tab_require_write($back);
         $in = nkfish_tab_item_input();
-        $r = Item::store($tab_id, $in, $upload, null, null, null, $uid);
+        $r = Item::save($tab_id, 0, $in, $upload, $thumbUpload, Request::getInt('thumb_recapture', 0, 'POST') === 1, false, null, null, null, $uid);
         if ($r['ok']) {
-            redirect_header($back, 2, _AM_NKFISH_TAB_SAVED);
+            redirect_header($back, $r['thumb'] === 'capture_failed' || $r['thumb'] === 'manual_failed' ? 4 : 2, nkfish_tab_item_saved_message($r['thumb']));
             exit;
         }
         $now_op = 'item_admin_form';
@@ -165,9 +193,9 @@ switch ($op) {
     case 'item_update':
         nkfish_tab_require_write($back);
         $in = nkfish_tab_item_input();
-        $r = Item::update($item_id, $in, $upload);
+        $r = Item::save($tab_id, $item_id, $in, $upload, $thumbUpload, Request::getInt('thumb_recapture', 0, 'POST') === 1, Request::getInt('thumb_remove', 0, 'POST') === 1);
         if ($r['ok']) {
-            redirect_header($back, 2, _AM_NKFISH_TAB_SAVED);
+            redirect_header($back, $r['thumb'] === 'capture_failed' || $r['thumb'] === 'manual_failed' ? 4 : 2, nkfish_tab_item_saved_message($r['thumb']));
             exit;
         }
         if ($r['errors'] === ['not_found']) {
@@ -178,6 +206,10 @@ switch ($op) {
         if ($cur && $cur['type'] === 'file') {
             $in['orig_name'] = (string) $cur['orig_name'];
             $in['file_size'] = (int) $cur['file_size'];
+        }
+        if ($cur) {
+            $in['thumb_name'] = (string) ($cur['thumb_name'] ?? '');
+            $in['thumb_source'] = (string) ($cur['thumb_source'] ?? '');
         }
         $now_op = 'item_admin_form';
         nkfish_tab_item_form($tabRow, $zoneRow, $in, $item_id, $r['errors']);

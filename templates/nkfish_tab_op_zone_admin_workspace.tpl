@@ -1,4 +1,4 @@
-<{* 後台專區工作台。變數：zone（zone_id, title, has_pass, enabled）、zones（全部專區：zone_id, title, enabled）、tabs（tab_id, title, sort, enabled, has_pass, item_count）、current_tab（沒有頁籤時為空）、items（item_id, type, title, url, orig_name, file_size_text, sort, enabled, new_window）、token_form、overview_url。
+<{* 後台專區工作台。變數：zone（zone_id, title, has_pass, enabled, standalone, page_url）、zones（全部專區：zone_id, title, enabled）、tabs（tab_id, title, sort, enabled, has_pass, item_count）、current_tab（沒有頁籤時為空）、items（item_id, type, title, url, orig_name, file_size_text, sort, enabled, new_window）、token_form、overview_url。
    所有寫入都 POST 到 tab.php／item.php；刪除表單放在最後，按鈕用 form 屬性指向，避免巢狀 form *}>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <nav aria-label="breadcrumb">
@@ -19,6 +19,12 @@
         </form>
         <a class="ntb-btn ntb-btn-primary" href="main.php?op=zone_edit&amp;zone_id=<{$zone.zone_id}>"><{$smarty.const._AM_NKFISH_TAB_WS_ZONE_SETTINGS}></a>
     </div>
+</div>
+
+<div class="mb-3" id="ntb-ws-pageurl">
+    <label class="form-label" for="ntb-ws-pageurl-input"><{$smarty.const._AM_NKFISH_TAB_WS_PAGE_URL}></label>
+    <input type="text" class="form-control" id="ntb-ws-pageurl-input" readonly value="<{$zone.page_url|escape}>" onfocus="this.select()" aria-describedby="ntb-ws-pageurl-help">
+    <div class="form-text" id="ntb-ws-pageurl-help"><{$smarty.const._AM_NKFISH_TAB_WS_PAGE_URL_HELP}></div>
 </div>
 
 <div class="row">

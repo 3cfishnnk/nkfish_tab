@@ -22,8 +22,18 @@ function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
         return false;
     }
 
+    // 項目顯示樣式與縮圖五個欄位：欄位不存在才補，既有項目全為 text
+    if (Update::chk_2() && !Update::go_2($module)) {
+        return false;
+    }
+
+    // 頁籤每列欄數（預設 3）與專區獨立頁面設定（預設 0）：欄位不存在才補
+    if (Update::chk_3() && !Update::go_3($module)) {
+        return false;
+    }
+
     // 日後新增調整時，寫成 Update::chk_N() / go_N()，在此依序呼叫：
-    // if (Update::chk_2() && !Update::go_2($module)) {
+    // if (Update::chk_4() && !Update::go_4($module)) {
     //     return false;
     // }
 
