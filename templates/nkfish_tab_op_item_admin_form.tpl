@@ -13,10 +13,10 @@
         </ul>
     </div>
 <{/if}>
-<form action="<{$action_file}>?tab_id=<{$tab.tab_id|intval}><{if $item_id > 0}>&item_id=<{$item_id|intval}><{/if}>" method="post" enctype="multipart/form-data" id="itemForm">
+<form action="<{$action_file}>?tab_id=<{$tab.tab_id}><{if $item_id > 0}>&item_id=<{$item_id|default:0}><{/if}>" method="post" enctype="multipart/form-data" id="itemForm">
     <div class="mb-3">
         <label class="form-label" for="item_type"><{$smarty.const._AM_NKFISH_TAB_ITEM_TYPE}></label>
-        <select class="form-select form-control" id="item_type" name="type">
+        <select class="form-select" id="item_type" name="type">
             <option value="link"<{if $item.type != 'file'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_ITEM_TYPE_LINK}></option>
             <option value="file"<{if $item.type == 'file'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_ITEM_TYPE_FILE}></option>
         </select>
@@ -48,7 +48,7 @@
     </div>
     <div class="mb-3">
         <label class="form-label" for="item_sort"><{$smarty.const._AM_NKFISH_TAB_ZONE_SORT}></label>
-        <input type="number" class="form-control" id="item_sort" name="sort" min="0" max="32767" value="<{$item.sort|intval}>">
+        <input type="number" class="form-control" id="item_sort" name="sort" min="0" max="32767" value="<{$item.sort|default:0}>">
     </div>
     <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="item_enabled" name="enabled" value="1"<{if $item.enabled}> checked<{/if}>>
@@ -60,8 +60,8 @@
     </div>
     <div class="mb-3">
         <input type="hidden" name="op" value="<{$next_op}>">
-        <input type="hidden" name="tab_id" value="<{$tab.tab_id|intval}>">
-        <input type="hidden" name="item_id" value="<{$item_id|intval}>">
+        <input type="hidden" name="tab_id" value="<{$tab.tab_id}>">
+        <input type="hidden" name="item_id" value="<{$item_id|default:0}>">
         <{$token_form}>
         <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._AM_NKFISH_TAB_SAVE}></button>
         <a class="ntb-btn ntb-btn-secondary" href="<{$back_url|escape}>"><{$smarty.const._AM_NKFISH_TAB_CANCEL}></a>

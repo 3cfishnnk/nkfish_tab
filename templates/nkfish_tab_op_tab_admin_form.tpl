@@ -20,7 +20,7 @@
     </div>
     <div class="mb-3">
         <label class="form-label" for="tab_sort"><{$smarty.const._AM_NKFISH_TAB_ZONE_SORT}></label>
-        <input type="number" class="form-control" id="tab_sort" name="sort" min="0" max="32767" value="<{$tab.sort|intval}>">
+        <input type="number" class="form-control" id="tab_sort" name="sort" min="0" max="32767" value="<{$tab.sort|default:0}>">
     </div>
     <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="tab_enabled" name="enabled" value="1"<{if $tab.enabled}> checked<{/if}>>
@@ -40,8 +40,8 @@
     <{/if}>
     <div class="mb-3">
         <input type="hidden" name="op" value="<{$next_op}>">
-        <input type="hidden" name="zone_id" value="<{$zone.zone_id|intval}>">
-        <input type="hidden" name="tab_id" value="<{$tab_id|intval}>">
+        <input type="hidden" name="zone_id" value="<{$zone.zone_id}>">
+        <input type="hidden" name="tab_id" value="<{$tab_id|default:0}>">
         <{$token_form}>
         <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._AM_NKFISH_TAB_SAVE}></button>
         <a class="ntb-btn ntb-btn-secondary" href="<{$back_url|escape}>"><{$smarty.const._AM_NKFISH_TAB_CANCEL}></a>

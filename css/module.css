@@ -163,3 +163,6 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 }
 .ntb-btn-danger { background: #dc3545; border-color: #dc3545; }
 .ntb-btn-danger:hover { background: #bb2d3b; }
+
+/* 僅供報讀器讀取（不依賴佈景的 Bootstrap） */
+.ntb-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -95,3 +95,5 @@ define('_AM_NKFISH_TAB_WS_ADD_FILE', 'Upload file');
 define('_AM_NKFISH_TAB_WS_NO_TABS', 'This zone has no tabs yet. Add a tab on the left first.');
 define('_AM_NKFISH_TAB_ZONE_ITEM_COUNT', 'Items');
 define('_AM_NKFISH_TAB_ZONE_ENTER', 'Open');
+define('_AM_NKFISH_TAB_ARIA_SORT', '%s sort order');
+define('_AM_NKFISH_TAB_ARIA_ENABLED', '%s enabled');

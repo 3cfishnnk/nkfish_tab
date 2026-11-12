@@ -97,3 +97,5 @@ define('_AM_NKFISH_TAB_WS_ADD_FILE', '上傳檔案');
 define('_AM_NKFISH_TAB_WS_NO_TABS', '這個專區還沒有頁籤，請先在左側新增頁籤。');
 define('_AM_NKFISH_TAB_ZONE_ITEM_COUNT', '項目數');
 define('_AM_NKFISH_TAB_ZONE_ENTER', '進入');
+define('_AM_NKFISH_TAB_ARIA_SORT', '%s 排序');
+define('_AM_NKFISH_TAB_ARIA_ENABLED', '%s 啟用');

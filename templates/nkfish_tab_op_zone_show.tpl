@@ -7,23 +7,23 @@
 
 <{if $can_view}>
     <{if $tabs}>
-    <div class="ntb-tabs" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id|intval}>" data-active-tab="<{$active_tab|default:0|intval}>">
-        <div class="ntb-tabbar" role="tablist">
+    <div class="ntb-tabs" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id}>" data-active-tab="<{$active_tab|default:0}>">
+        <div class="ntb-tabbar" role="tablist" aria-label="<{$zone.title|escape}>">
             <{foreach from=$tabs item=t}>
-                <button type="button" class="ntb-tab-btn" role="tab" data-tab="<{$t.tab_id|intval}>"><{$t.title|escape}><{if $t.locked}> <span class="ntb-lock" title="<{$smarty.const._MD_NKFISH_TAB_NEED_PASS}>"><span aria-hidden="true">&#128274;</span></span><{/if}></button>
+                <button type="button" class="ntb-tab-btn" role="tab" id="ntb-tab-<{$t.tab_id}>" aria-controls="ntb-panel-<{$t.tab_id}>" aria-selected="false" data-tab="<{$t.tab_id}>"><{$t.title|escape}><{if $t.locked}> <span class="ntb-lock" title="<{$smarty.const._MD_NKFISH_TAB_NEED_PASS}>"><span aria-hidden="true">&#128274;</span><span class="ntb-sr-only"><{$smarty.const._MD_NKFISH_TAB_NEED_PASS_SR}></span></span><{/if}></button>
             <{/foreach}>
         </div>
         <{foreach from=$tabs item=t}>
-        <div class="ntb-tabpanel" role="tabpanel" data-panel="<{$t.tab_id|intval}>">
-            <h4 class="ntb-panel-title"><{$t.title|escape}></h4>
+        <div class="ntb-tabpanel" role="tabpanel" id="ntb-panel-<{$t.tab_id}>" aria-labelledby="ntb-tab-<{$t.tab_id}>" data-panel="<{$t.tab_id}>">
+            <h3 class="ntb-panel-title"><{$t.title|escape}></h3>
             <{if $t.locked}>
                 <form class="ntb-pass-form ntb-tab-pass-form" action="index.php" method="post">
                     <{if $t.error}><div class="alert alert-danger" role="alert"><{$t.error|escape}></div><{/if}>
-                    <p><label for="ntb-tab-passcode-<{$t.tab_id|intval}>"><{$smarty.const._MD_NKFISH_TAB_TAB_PASS_LABEL|replace:'%s':$t.title|escape}></label></p>
-                    <p><input type="password" id="ntb-tab-passcode-<{$t.tab_id|intval}>" name="passcode" class="form-control" autocomplete="current-password" required></p>
+                    <p><label for="ntb-tab-passcode-<{$t.tab_id}>"><{$smarty.const._MD_NKFISH_TAB_TAB_PASS_LABEL|replace:'%s':$t.title|escape}></label></p>
+                    <p><input type="password" id="ntb-tab-passcode-<{$t.tab_id}>" name="passcode" class="form-control" autocomplete="current-password" required></p>
                     <input type="hidden" name="op" value="tab_pass">
-                    <input type="hidden" name="zone_id" value="<{$zone.zone_id|intval}>">
-                    <input type="hidden" name="tab_id" value="<{$t.tab_id|intval}>">
+                    <input type="hidden" name="zone_id" value="<{$zone.zone_id}>">
+                    <input type="hidden" name="tab_id" value="<{$t.tab_id}>">
                     <{$t.token_html}>
                     <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._MD_NKFISH_TAB_PASS_SUBMIT}></button>
                 </form>
@@ -64,6 +64,7 @@
           var on = btns[i].getAttribute('data-tab') === name;
           btns[i].classList.toggle('is-active', on);
           btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+          btns[i].setAttribute('tabindex', on ? '0' : '-1');
         }
         for (var j = 0; j < panels.length; j++) {
           panels[j].classList.toggle('is-active', panels[j].getAttribute('data-panel') === name);
@@ -75,11 +76,23 @@
       var wanted = root.getAttribute('data-active-tab');
       // 優先順序：網址指定的頁籤 > 瀏覽器記住的頁籤 > 第一個
       show(wanted && tabs.indexOf(wanted) !== -1 ? wanted : (saved && tabs.indexOf(saved) !== -1 ? saved : tabs[0]));
+      function activate(name) {
+        show(name);
+        try { window.localStorage.setItem(KEY, name); } catch (e) { /* 無法記住就算了 */ }
+      }
       for (var k = 0; k < btns.length; k++) {
-        btns[k].addEventListener('click', function () {
-          var name = this.getAttribute('data-tab');
-          show(name);
-          try { window.localStorage.setItem(KEY, name); } catch (e) { /* 無法記住就算了 */ }
+        btns[k].addEventListener('click', function () { activate(this.getAttribute('data-tab')); });
+        btns[k].addEventListener('keydown', function (ev) {
+          var idx = tabs.indexOf(this.getAttribute('data-tab'));
+          var to = -1;
+          if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { to = (idx + 1) % btns.length; }
+          else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { to = (idx - 1 + btns.length) % btns.length; }
+          else if (ev.key === 'Home') { to = 0; }
+          else if (ev.key === 'End') { to = btns.length - 1; }
+          if (to < 0) { return; }
+          ev.preventDefault();
+          activate(tabs[to]);
+          btns[to].focus();
         });
       }
     })();
@@ -93,7 +106,7 @@
         <p><label for="ntb-passcode"><{$smarty.const._MD_NKFISH_TAB_PASS_LABEL}></label></p>
         <p><input type="password" id="ntb-passcode" name="passcode" class="form-control" autocomplete="current-password" required></p>
         <input type="hidden" name="op" value="zone_pass">
-        <input type="hidden" name="zone_id" value="<{$zone.zone_id|intval}>">
+        <input type="hidden" name="zone_id" value="<{$zone.zone_id}>">
         <{$token_html}>
         <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._MD_NKFISH_TAB_PASS_SUBMIT}></button>
     </form>

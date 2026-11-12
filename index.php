@@ -39,6 +39,8 @@ switch ($op) {
             }
         }
         $xoopsTpl->assign('zone', $zone);
+        $moduleName = (isset($xoopsModule) && is_object($xoopsModule)) ? (string) $xoopsModule->getVar('name') : '';
+        $xoopsTpl->assign('xoops_pagetitle', htmlspecialchars($zone['title'], ENT_QUOTES) . ('' !== $moduleName ? ' - ' . htmlspecialchars($moduleName, ENT_QUOTES) : ''));
         $xoopsTpl->assign('can_view', $canView);
         $xoopsTpl->assign('gate_error', $gateError);
         $xoopsTpl->assign('token_html', $canView ? '' : $GLOBALS['xoopsSecurity']->getTokenHTML());

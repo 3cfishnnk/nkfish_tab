@@ -3,7 +3,7 @@ $modversion = [];
 
 //---模組基本資訊---//
 $modversion['name'] = _MI_NKFISH_TAB_NAME;
-$modversion['version'] = '1.0.0';
+$modversion['version'] = '1.0.1';
 $modversion['description'] = _MI_NKFISH_TAB_DESC;
 $modversion['author'] = 'Your Name';
 $modversion['credits'] = 'XOOPS Community, TadTools';

@@ -1,3 +1,9 @@
+Categorized Links 1.0.1 (released 2026/11/12)
+=============================================
+1. XOOPS 2.7.4 (Smarty 4/5) compatibility: templates no longer use an unregistered modifier
+2. Accessibility: labels on the admin sort and enabled fields, front-end tabs switch with the arrow keys (plus Home/End) with complete screen reader attributes, a screen reader text for the lock icon, no skipped heading levels, and the zone page title now includes the zone name
+3. Admin tables scroll horizontally on narrow screens, and leftover Bootstrap 4 code was removed
+
 Categorized Links 1.0.0 (released 2026/11/12)
 =============================================
 1. Three-level management of zones, tabs and items: create, edit and delete in the admin area; deleting a parent also deletes its children and uploaded files
