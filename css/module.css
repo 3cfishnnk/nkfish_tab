@@ -141,6 +141,8 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 .ntb-zone-desc { color: #6c757d; font-size: .9rem; }
 .ntb-zone-head { margin-bottom: 12px; text-align: center; }
 .ntb-zone-h { margin: 8px 0; }
+/* 專區頁頁籤區下方留白，不直接接頁尾；後台視覺編排預覽（.ntbe-preview）不套用 */
+.ntb-tabs:not(.ntbe-preview) { padding-bottom: 300px; }
 .ntb-tabbar { display: none; flex-wrap: wrap; justify-content: center; gap: 4px; border-bottom: 2px solid #dee2e6; margin-bottom: 14px; }
 .ntb-tabs.ntb-js .ntb-tabbar { display: flex; }
 .ntb-tab-btn {
@@ -160,6 +162,7 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 .ntb-item-desc { color: #6c757d; font-size: .9rem; margin-top: 2px; }
 @media (max-width: 768px) {
   .ntb-tab-btn { flex: 1 1 auto; }
+  .ntb-tabs:not(.ntbe-preview) { padding-bottom: 150px; }
 }
 /* ===== 頁籤列顏色與樣式（class 加在 div.ntb-tabs 上；色線畫在按鈕自己的邊框，手機換行時仍貼著選中頁籤） ===== */
 .ntb-tabcolor-blue { --ntb-tab-accent: #1d4ed8; --ntb-tab-tint: rgba(29, 78, 216, .08); }
