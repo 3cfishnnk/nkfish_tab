@@ -13,6 +13,10 @@ final class Rules
     const STYLES = ['text', 'button', 'card', 'image_card', 'tile'];
     const COLORS = ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'teal', 'gray'];
 
+    // 專區頁籤列樣式（四種）與頁籤色票（九色，獨立於項目色票 COLORS）
+    const TAB_STYLES = ['folder', 'underline', 'topline', 'topline_fade'];
+    const TAB_COLORS = ['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate'];
+
     const SORT_MIN = 0;
     const SORT_MAX = 32767;
 
@@ -57,6 +61,18 @@ final class Rules
     public static function validStyle(string $style): bool
     {
         return in_array($style, self::STYLES, true);
+    }
+
+    /** 頁籤列樣式必須是四種之一（嚴格比對，空字串不算；空值轉 folder 由呼叫端處理） */
+    public static function validTabStyle(string $style): bool
+    {
+        return in_array($style, self::TAB_STYLES, true);
+    }
+
+    /** 頁籤列色票：九色 key 或空字串（空字串表示用樣式預設色） */
+    public static function validTabColor(string $color): bool
+    {
+        return $color === '' || in_array($color, self::TAB_COLORS, true);
     }
 
     /** 頁籤每列欄數：只接受整數 1–6（整數型別或純數字字串；'3.5'、'abc'、空字串、0、7 都不行） */

@@ -136,6 +136,31 @@ check('validColor #ff0000', false, Rules::validColor('#ff0000'));
 check('validColor Blue 大小寫敏感', false, Rules::validColor('Blue'));
 check('COLORS 八色', 8, count(Rules::COLORS));
 
+// Example: submitted values（規格 Zone management：頁籤列樣式與顏色）＋邊界
+foreach ([
+    ['topline_fade', 'slate', true, true], ['', '', false, true], ['pill', '', false, true],
+    ['underline', 'pink', true, false], ['Folder', '', false, true],
+] as [$s, $c, $es, $ec]) {
+    check('submitted style ' . $s, $es, Rules::validTabStyle($s));
+    check('submitted color ' . $c . ' with ' . $s, $ec, Rules::validTabColor($c));
+}
+foreach (['folder', 'underline', 'topline', 'topline_fade'] as $s) {
+    check('validTabStyle ' . $s, true, Rules::validTabStyle($s));
+}
+check('validTabStyle 空字串不算', false, Rules::validTabStyle(''));
+check('validTabStyle 尾端空白', false, Rules::validTabStyle('folder '));
+check('TAB_STYLES 四種', 4, count(Rules::TAB_STYLES));
+foreach (['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate'] as $c) {
+    check('validTabColor ' . $c, true, Rules::validTabColor($c));
+}
+check('TAB_COLORS 九色', 9, count(Rules::TAB_COLORS));
+check('validTabColor 空字串', true, Rules::validTabColor(''));
+check('validTabColor pink 是項目色', false, Rules::validTabColor('pink'));
+check('validTabColor gray 是項目色', false, Rules::validTabColor('gray'));
+check('validTabColor gold', false, Rules::validTabColor('gold'));
+check('validTabColor Blue 大小寫敏感', false, Rules::validTabColor('Blue'));
+check('Rules::COLORS 仍是八色', ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'teal', 'gray'], Rules::COLORS);
+
 // Example: column count validation（規格 Tab column count）＋邊界
 foreach ([[1, true], [6, true], [0, false], [7, false], ['abc', false]] as [$v, $e]) {
     check('column count validation ' . var_export($v, true), $e, Rules::validColumns($v));
