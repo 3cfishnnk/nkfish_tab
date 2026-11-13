@@ -32,6 +32,9 @@
  *                                          'item'（container=預覽區）。順序沒變不送請求（resolve null）；失敗或收不到回應時
  *                                          還原成 snapshot 的順序並提示；成功提示「排序已儲存」。回 Promise<boolean>
  *   bindSortable()                         （重新）綁定拖曳；window.Sortable 不存在時不綁，其餘功能照常
+ * 3.5 項目編輯面板（由內建擴充 panelModule 掛上；內容來自 #ntbe-panel-template）：
+ *   closePanel(opts)       關閉面板；曾送過草稿預覽就重新取得已儲存的預覽（opts.restore === false 不取、opts.noFocus 不移焦點）
+ *   後端：item_get（取現值）、preview + draft[...]（250 ms 去抖，只換預覽）、item_save（FormData，錯誤顯示在欄位旁）
  * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
  *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
  */
@@ -590,6 +593,348 @@
   }
   use(sortModule);
 
+  // 3.5 項目編輯面板：點預覽項目 -> item_get 取現值 -> 右側面板；改樣式／色票／標題／推薦人／說明時 250 ms 後送
+  // op=preview 的 draft[...]（只換預覽、不寫入）；儲存以 FormData 送 item_save；取消／關閉／Esc 時若曾送過草稿，
+  // 重新取得已儲存的預覽（不帶 draft）。面板內容來自 #ntbe-panel-template，文字來自 root 的 data-msg-*
+  function panelModule(editor) {
+    var root = editor.root;
+    var doc = root.ownerDocument;
+    var win = doc.defaultView || global;
+    var panel = qs(root, '#ntbe-panel');
+    var tpl = qs(root, '#ntbe-panel-template');
+    var previewArea = qs(root, '#ntbe-preview-area');
+    if (!panel || !tpl || !previewArea) { return; }
+    var DRAFT_DELAY = 250; // 規格要求 300 ms 內送出
+    var DRAFT_FIELDS = ['title', 'description', 'display_style', 'color', 'recommender'];
+    var FIELD_OF = {
+      title_required: 'title', title_too_long: 'title', url_invalid: 'url', style_invalid: 'display_style',
+      color_invalid: 'color', recommender_too_long: 'recommender',
+      file_required: 'file', file_type: 'file', file_size: 'file', file_upload: 'file', file_dir: 'file', file_move: 'file',
+      thumb_type: 'thumb_file', thumb_size: 'thumb_file', thumb_upload: 'thumb_file'
+    };
+    function attr(name, dflt) { return root.getAttribute('data-msg-' + name) || dflt || ''; }
+    var cur = null;       // { itemId, item, form, dirty, timer, saving, mySeq }
+    var previewSeq = 0;   // 只套用最後一次草稿預覽的回應；關閉面板時遞增使在途回應作廢
+
+    function fmtSize(b) {
+      if (!b) { return ''; }
+      return b >= 1048576 ? (Math.round(b / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+    }
+    function errText(code) {
+      var t = attr('err-' + String(code).replace(/_/g, '-'), '');
+      if (!t) { return attr('error', 'Error') || 'Error'; }
+      return t.replace('%s', fmtSize(editor.uploadLimit));
+    }
+    function isFatalCode(errs) {
+      return !!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0));
+    }
+
+    // ---- 欄位錯誤 ----
+    function fieldBox(form, name) { return qs(form, '.ntbe-field[data-field="' + name + '"]'); }
+    function clearErrors(form, names) {
+      (names || ['title', 'url', 'file', 'description', 'display_style', 'color', 'recommender', 'thumb_file']).forEach(function (n) {
+        var box = fieldBox(form, n);
+        if (!box) { return; }
+        var err = qs(box, '.ntbe-field-error');
+        if (err) { err.textContent = ''; err.hidden = true; }
+        qsa(box, 'input, select, textarea').forEach(function (c) {
+          c.removeAttribute('aria-invalid');
+          c.removeAttribute('aria-describedby');
+        });
+      });
+      if (!names) {
+        var fe = qs(form, '.ntbe-form-error');
+        if (fe) { fe.textContent = ''; fe.hidden = true; }
+      }
+    }
+    // codes：伺服器回的錯誤碼陣列；回第一個出錯的輸入元素（供移焦點）
+    function showErrors(form, codes) {
+      var byField = {};
+      var general = [];
+      (codes || []).forEach(function (c) {
+        var f = FIELD_OF[c];
+        if (f && fieldBox(form, f)) { (byField[f] = byField[f] || []).push(errText(c)); }
+        else { general.push(errText(c)); }
+      });
+      var first = null;
+      Object.keys(byField).forEach(function (f) {
+        var box = fieldBox(form, f);
+        var err = qs(box, '.ntbe-field-error');
+        err.textContent = byField[f].join(' ');
+        err.hidden = false;
+        qsa(box, 'input, select, textarea').forEach(function (c) {
+          c.setAttribute('aria-invalid', 'true');
+          c.setAttribute('aria-describedby', err.id);
+        });
+        if (!first) { first = qs(box, 'input, select, textarea'); }
+      });
+      if (general.length) {
+        var fe = qs(form, '.ntbe-form-error');
+        fe.textContent = general.join(' ');
+        fe.hidden = false;
+      }
+      return first;
+    }
+
+    // ---- 預覽標記與焦點 ----
+    function previewEl(id) { return qs(previewArea, '[data-item-id="' + id + '"]'); }
+    function markSelected() {
+      qsa(previewArea, '.ntbe-selected').forEach(function (e) { e.classList.remove('ntbe-selected'); });
+      if (cur) {
+        var el = previewEl(cur.itemId);
+        if (el) { el.classList.add('ntbe-selected'); }
+      }
+    }
+    root.addEventListener('ntbe:preview-updated', markSelected);
+
+    // ---- 取回已儲存的預覽（不帶 draft）----
+    function restorePreview() {
+      if (!editor.state.tabId) { return Promise.resolve(null); }
+      return editor.request({ op: 'preview', tab_id: editor.state.tabId }).then(function (res) {
+        if (res && res.ok === true && res.data && typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+        return res;
+      }, function () { return null; });
+    }
+
+    // opts.restore === false：不重新取預覽（預覽已被別的動作換成最新狀態）；opts.noFocus：不把焦點還給預覽項目
+    function closePanel(opts) {
+      opts = opts || {};
+      if (!cur) { return; }
+      var c = cur;
+      cur = null;
+      previewSeq++;
+      if (c.timer) { win.clearTimeout(c.timer); }
+      panel.hidden = true;
+      panel.classList.remove('is-open');
+      panel.innerHTML = '';
+      qsa(previewArea, '.ntbe-selected').forEach(function (e) { e.classList.remove('ntbe-selected'); });
+      if (c.dirty && opts.restore !== false) { restorePreview(); }
+      if (!opts.noFocus) {
+        var el = previewEl(c.itemId);
+        var a = el ? (qs(el, 'a') || el) : null;
+        if (a && a.focus) { try { a.focus(); } catch (ex) { /* 元素已換掉 */ } }
+      }
+    }
+    editor.closePanel = closePanel;
+
+    // ---- 草稿預覽 ----
+    function draftFields(form) {
+      var f = { op: 'preview', tab_id: editor.state.tabId, 'draft[item_id]': cur.itemId };
+      DRAFT_FIELDS.forEach(function (n) {
+        if (n === 'color') {
+          var r = qs(form, 'input[name="color"]:checked');
+          f['draft[color]'] = r ? r.value : '';
+        } else {
+          f['draft[' + n + ']'] = form.elements[n].value;
+        }
+      });
+      return f;
+    }
+    function sendDraft() {
+      var c = cur;
+      if (!c || !c.form) { return; }
+      c.timer = null;
+      var my = ++previewSeq;
+      editor.request(draftFields(c.form)).then(function (res) {
+        if (cur !== c || my !== previewSeq) { return; }
+        if (res && res.ok === true && res.data && typeof res.data.html === 'string') {
+          clearErrors(c.form, DRAFT_FIELDS);
+          editor.setPreview(res.data.html);
+        } else if (res && !isFatalCode(res.errors)) {
+          showErrors(c.form, res.errors); // 草稿不合法：預覽維持上一版，欄位旁顯示原因
+        }
+      }, function () { /* 收不到回應：提示已由請求佇列顯示 */ });
+    }
+    function scheduleDraft() {
+      if (!cur || !cur.form) { return; }
+      cur.dirty = true;
+      if (cur.timer) { win.clearTimeout(cur.timer); }
+      cur.timer = win.setTimeout(sendDraft, DRAFT_DELAY);
+    }
+
+    // ---- 儲存 ----
+    function buildSaveData(c) {
+      var form = c.form;
+      var fd = new win.FormData();
+      fd.append('op', 'item_save');
+      fd.append('item_id', String(c.itemId));
+      fd.append('tab_id', String(c.item.tab_id || editor.state.tabId));
+      ['title', 'description', 'display_style', 'recommender'].forEach(function (n) { fd.append(n, form.elements[n].value); });
+      var r = qs(form, 'input[name="color"]:checked');
+      fd.append('color', r ? r.value : '');
+      fd.append('enabled', form.elements.enabled.checked ? '1' : '0');
+      if (c.item.type === 'file') {
+        var file = form.elements.file;
+        if (file && file.files && file.files[0]) { fd.append('file', file.files[0]); }
+      } else {
+        fd.append('url', form.elements.url.value);
+        fd.append('new_window', form.elements.new_window.checked ? '1' : '0');
+        if (form.elements.thumb_recapture.checked) { fd.append('thumb_recapture', '1'); }
+      }
+      var tf = form.elements.thumb_file;
+      if (tf && tf.files && tf.files[0]) { fd.append('thumb_file', tf.files[0]); }
+      if (form.elements.thumb_remove.checked) { fd.append('thumb_remove', '1'); }
+      return fd;
+    }
+    function saveItem() {
+      var c = cur;
+      if (!c || !c.form || c.saving) { return Promise.resolve(null); }
+      c.saving = true;
+      if (c.timer) { win.clearTimeout(c.timer); c.timer = null; }
+      clearErrors(c.form);
+      var btn = qs(c.form, '[data-act="save"]');
+      if (btn) { btn.disabled = true; }
+      return editor.request(buildSaveData(c)).then(function (res) {
+        c.saving = false;
+        if (btn) { btn.disabled = false; }
+        if (res && res.ok === true && res.data) {
+          c.dirty = false;
+          if (typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+          editor.notify('success', attr('panel-saved', 'Saved'));
+          if (cur === c) { loadItem(c); } // 重讀現值：縮圖、檔名、清掉已選的檔案
+          return true;
+        }
+        if (cur === c && res && !isFatalCode(res.errors)) {
+          var first = showErrors(c.form, res.errors);
+          if (first && first.focus) { first.focus(); }
+        }
+        return false;
+      }, function () {
+        c.saving = false;
+        if (btn) { btn.disabled = false; }
+        return false;
+      });
+    }
+
+    // ---- 上移／下移（與拖曳同一套規則：改 DOM 順序後用 saveOrder 送出整串）----
+    function moveBy(dir) {
+      var c = cur;
+      if (!c || typeof editor.saveOrder !== 'function') { return Promise.resolve(null); }
+      var els = qsa(previewArea, '[data-item-id]');
+      var el = previewEl(c.itemId);
+      var idx = els.indexOf(el);
+      var other = idx < 0 ? null : els[idx + dir];
+      if (!el || !other) { return Promise.resolve(null); }
+      var snap = editor.snapshotOrder('item', previewArea);
+      if (dir < 0) { other.parentNode.insertBefore(el, other); }
+      else { other.parentNode.insertBefore(el, other.nextSibling); }
+      return editor.saveOrder('item', previewArea, snap).then(function (ok) {
+        if (ok === true && cur === c && c.dirty) { scheduleDraft(); } // 預覽被換成已儲存狀態：把草稿再套回去
+        return ok;
+      });
+    }
+
+    // ---- 帶入欄位 ----
+    function populate(c, item) {
+      var form = c.form;
+      c.item = item;
+      var isFile = item.type === 'file';
+      qsa(form, '[data-only]').forEach(function (e) { e.hidden = e.getAttribute('data-only') !== item.type; });
+      form.elements.title.value = item.title;
+      form.elements.description.value = item.description;
+      form.elements.display_style.value = item.display_style;
+      qsa(form, 'input[name="color"]').forEach(function (r) { r.checked = r.value === item.color; });
+      form.elements.recommender.value = item.recommender;
+      form.elements.enabled.checked = !!item.enabled;
+      if (isFile) {
+        qs(form, '.ntbe-file-name').textContent = item.orig_name + (item.size_label ? ' (' + item.size_label + ')' : '');
+        form.elements.file.value = '';
+      } else {
+        form.elements.url.value = item.url;
+        form.elements.new_window.checked = !!item.new_window;
+        form.elements.thumb_recapture.checked = false;
+      }
+      form.elements.thumb_file.value = '';
+      form.elements.thumb_remove.checked = false;
+      var img = qs(form, '.ntbe-thumb-img');
+      if (item.thumb_url) {
+        img.src = item.thumb_url + (item.thumb_url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+        img.hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+      qs(form, '.ntbe-thumb-source').textContent = item.thumb_source === 'manual' ? attr('thumb-manual') : (item.thumb_source === 'auto' ? attr('thumb-auto') : '');
+      qs(form, '.ntbe-thumb-none').hidden = !!item.thumb_url;
+      qs(form, '.ntbe-thumb-remove').hidden = !item.has_thumb;
+      var loading = qs(panel, '.ntbe-panel-loading');
+      if (loading) { loading.hidden = true; }
+      form.hidden = false;
+    }
+    function loadItem(c) {
+      return editor.request({ op: 'item_get', item_id: c.itemId }).then(function (res) {
+        if (cur !== c) { return res; }
+        if (!res || res.ok !== true || !res.data || !res.data.item) {
+          if (!isFatalCode(res && res.errors)) { editor.notify('error', (res && res.message) || attr('error', 'Error')); }
+          closePanel({ restore: false });
+          return res;
+        }
+        populate(c, res.data.item);
+        markSelected();
+        var t = c.form.elements.title;
+        if (t && t.focus) { t.focus(); }
+        return res;
+      }, function () { if (cur === c) { closePanel({ restore: false }); } return null; });
+    }
+
+    // ---- 開啟 ----
+    function openPanel(itemId) {
+      if (!itemId) { return; }
+      if (cur && cur.itemId === itemId) {
+        var t0 = cur.form && cur.form.elements.title;
+        if (t0 && t0.focus) { t0.focus(); }
+        return;
+      }
+      if (cur) { closePanel({ noFocus: true }); } // 換另一個項目：放棄未存的草稿並還原預覽
+      panel.innerHTML = '';
+      panel.appendChild(tpl.content ? tpl.content.cloneNode(true) : tpl.cloneNode(true));
+      var c = { itemId: itemId, item: null, form: qs(panel, '.ntbe-panel-form'), dirty: false, timer: null, saving: false };
+      cur = c;
+      panel.hidden = false;
+      void panel.offsetWidth; // 先排版再加 class，滑入動畫才會播放
+      panel.classList.add('is-open');
+      markSelected();
+      var head = qs(panel, '.ntbe-panel-title');
+      if (head && head.focus) { head.focus(); }
+      c.form.addEventListener('input', function (ev) {
+        if (ev.target && DRAFT_FIELDS.indexOf(ev.target.name) >= 0) { scheduleDraft(); }
+      });
+      c.form.addEventListener('change', function (ev) {
+        if (ev.target && DRAFT_FIELDS.indexOf(ev.target.name) >= 0) { scheduleDraft(); }
+      });
+      c.form.addEventListener('submit', function (ev) { ev.preventDefault(); saveItem(); });
+      loadItem(c);
+    }
+
+    panel.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+      if (!b || !cur) { return; }
+      var act = b.getAttribute('data-act');
+      if (act === 'close' || act === 'cancel') { ev.preventDefault(); closePanel(); }
+      else if (act === 'move-up') { ev.preventDefault(); moveBy(-1); }
+      else if (act === 'move-down') { ev.preventDefault(); moveBy(1); }
+      else if (act === 'delete') {
+        ev.preventDefault();
+        var c = cur;
+        editor.deleteItem(c.itemId, c.item ? c.item.title : '').then(function (yes) {
+          if (yes && cur === c) { closePanel({ restore: false, noFocus: true }); }
+        });
+      }
+    });
+    root.addEventListener('keydown', function (ev) {
+      if ((ev.key === 'Escape' || ev.key === 'Esc') && cur && !ev.defaultPrevented) {
+        ev.preventDefault();
+        closePanel();
+      }
+    });
+    root.addEventListener('ntbe:item-select', function (ev) { openPanel(ev.detail && ev.detail.itemId); });
+    root.addEventListener('ntbe:tab-selected', function () { closePanel({ restore: false, noFocus: true }); });
+    root.addEventListener('ntbe:item-deleted', function (ev) {
+      if (cur && ev.detail && ev.detail.itemId === cur.itemId) { closePanel({ restore: false, noFocus: true }); }
+    });
+  }
+  use(panelModule);
+
   // ---------- 4. 對外物件與自動啟動 ----------
   function init(root, opts) {
     var ed = create(root, opts);
@@ -598,7 +943,7 @@
     return ed;
   }
 
-  var api = { create: init, use: use, instances: instances, version: '1.3.0' };
+  var api = { create: init, use: use, instances: instances, version: '1.4.0' };
   global.NkfishTabEditor = api;
 
   function auto() {

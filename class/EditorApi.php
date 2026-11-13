@@ -22,6 +22,8 @@ final class EditorApi
         switch ($op) {
             case 'preview':
                 return self::opPreview($post, $ctx);
+            case 'item_get':
+                return self::opItemGet($post, $ctx);
             case 'tab_add':
                 return self::opTabAdd($post);
             case 'tab_order':
@@ -179,6 +181,36 @@ final class EditorApi
         }
 
         return Editor::response(true, ['html' => self::render($view, true, $ctx)]);
+    }
+
+    /** 唯讀：回傳單一項目的現值給編輯面板（原始欄位，不經 itemView 的網址過濾；縮圖網址加前綴） */
+    private static function opItemGet(array $post, array $ctx): array
+    {
+        $row = Item::find(self::int($post, 'item_id'));
+        if (!$row) {
+            return Editor::response(false, [], '找不到項目', ['not_found']);
+        }
+        $v = Front::itemView($row);
+        $item = [
+            'item_id' => (int) $row['item_id'],
+            'tab_id' => (int) $row['tab_id'],
+            'type' => (string) $row['type'] === 'file' ? 'file' : 'link',
+            'title' => (string) $row['title'],
+            'description' => (string) $row['description'],
+            'url' => (string) $row['url'],
+            'new_window' => empty($row['new_window']) ? 0 : 1,
+            'enabled' => empty($row['enabled']) ? 0 : 1,
+            'display_style' => $v['display_style'],
+            'color' => $v['color'],
+            'recommender' => (string) $row['recommender'],
+            'orig_name' => (string) $row['orig_name'],
+            'size_label' => $v['size_label'],
+            'thumb_url' => self::prefix((string) $v['thumb_url'], (string) ($ctx['base'] ?? '')),
+            'has_thumb' => (string) $row['thumb_name'] !== '' ? 1 : 0,
+            'thumb_source' => (string) $row['thumb_source'],
+        ];
+
+        return Editor::response(true, ['item' => $item]);
     }
 
     private static function opTabAdd(array $post): array
