@@ -70,6 +70,9 @@
 .ntbe-batch { margin-bottom: 1rem; padding: .75rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
 .ntbe-batch[hidden] { display: none; }
 .ntbe-batch textarea { width: 100%; font-family: inherit; }
+.ntbe-batch-opts { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: .5rem; }
+.ntbe-batch-opt { display: flex; align-items: center; gap: .5rem; }
+.ntbe-batch-opt select { width: auto; }
 .ntbe-batch-actions { display: flex; gap: .5rem; margin-top: .5rem; }
 .ntbe-results { list-style: none; margin: .75rem 0 0; padding: 0; font-size: .85rem; }
 .ntbe-results:empty { display: none; }

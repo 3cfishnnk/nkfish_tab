@@ -1009,9 +1009,26 @@
     if (!form || !ta || !list) { return; }
     var STATUS_MSG = {
       invalid: 'batch-invalid', duplicate_input: 'batch-dup-input',
-      duplicate_existing: 'batch-dup-existing', over_limit: 'batch-over-limit'
+      duplicate_existing: 'batch-dup-existing', over_limit: 'batch-over-limit',
+      title_too_long: 'batch-title-long'
     };
     var running = false;
+    var styleSel = qs(root, '#ntbe-batch-style');
+    var colorSel = qs(root, '#ntbe-batch-color');
+    function usesColor(style) { return style === 'button' || style === 'tile'; }
+    function syncColor() { if (styleSel && colorSel) { colorSel.disabled = !usesColor(styleSel.value); } }
+    if (styleSel) { styleSel.addEventListener('change', syncColor); }
+    syncColor();
+    // 色票從 color select 的 option 讀（排除 random）
+    function palette() {
+      var out = [];
+      if (colorSel) {
+        for (var i = 0; i < colorSel.options.length; i++) {
+          if (colorSel.options[i].value !== 'random') { out.push(colorSel.options[i].value); }
+        }
+      }
+      return out;
+    }
 
     function setOpen(on) {
       if (box) { box.hidden = !on; }
@@ -1039,10 +1056,25 @@
         var created = 0;
         var skipped = 0;
         var queue = [];
+        var style = styleSel ? styleSel.value : 'button';
+        var colorPick = colorSel ? colorSel.value : 'random';
+        var colors = palette();
+        var prevColor = '';
         res.data.rows.forEach(function (r) {
           var label = r.url || String(r.line === undefined ? '' : r.line);
           if (r.status === 'ok') {
-            queue.push({ url: r.url, li: addRow(list, label + ' — ' + msgOf(root, 'batch-waiting'), '') });
+            var title = r.title ? String(r.title) : '';
+            var color = '';
+            if (usesColor(style)) {
+              if (colorPick !== 'random') { color = colorPick; } else {
+                var pool = colors.filter(function (c) { return c !== prevColor; });
+                if (!pool.length) { pool = colors; }
+                color = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
+              }
+              prevColor = color;
+            }
+            var lbl = title ? title + ' ' + r.url : r.url;
+            queue.push({ url: r.url, title: title, style: style, color: color, label: lbl, li: addRow(list, lbl + ' — ' + msgOf(root, 'batch-waiting'), '') });
           } else {
             skipped++;
             addRow(list, label + ' — ' + msgOf(root, STATUS_MSG[r.status] || 'error'), 'is-skip');
@@ -1051,20 +1083,20 @@
         function failRest(from) {
           for (var k = from; k < queue.length; k++) {
             skipped++;
-            setRow(queue[k].li, queue[k].url + ' — ' + fmt(msgOf(root, 'batch-failed'), msgOf(root, 'conn-fail')), 'is-fail');
+            setRow(queue[k].li, queue[k].label + ' — ' + fmt(msgOf(root, 'batch-failed'), msgOf(root, 'conn-fail')), 'is-fail');
           }
         }
         function next(i) {
           if (i >= queue.length) { return Promise.resolve(true); }
           var q = queue[i];
-          setRow(q.li, q.url + ' — ' + msgOf(root, 'batch-running'), '');
-          return editor.request({ op: 'link_add', tab_id: tabId, url: q.url }).then(function (r) {
+          setRow(q.li, q.label + ' — ' + msgOf(root, 'batch-running'), '');
+          return editor.request({ op: 'link_add', tab_id: tabId, url: q.url, title: q.title, display_style: q.style, color: q.color }).then(function (r) {
             if (r && r.ok === true && r.data) {
               created++;
-              setRow(q.li, q.url + ' — ' + (r.data.thumb === 'capture_failed' ? msgOf(root, 'batch-created-no-thumb') : msgOf(root, 'batch-created')), 'is-ok');
+              setRow(q.li, q.label + ' — ' + (r.data.thumb === 'capture_failed' ? msgOf(root, 'batch-created-no-thumb') : msgOf(root, 'batch-created')), 'is-ok');
             } else {
               skipped++;
-              setRow(q.li, q.url + ' — ' + fmt(msgOf(root, 'batch-failed'), failReason(editor, r)), 'is-fail');
+              setRow(q.li, q.label + ' — ' + fmt(msgOf(root, 'batch-failed'), failReason(editor, r)), 'is-fail');
             }
             return next(i + 1);
           }, function () { failRest(i); return false; }); // 收不到回應：後面的不送，提示已由請求佇列顯示

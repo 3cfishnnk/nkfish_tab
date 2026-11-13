@@ -71,6 +71,17 @@ if ($zoneRow) {
     $xoopsTpl->assign('ajax_url', 'ajax.php');
     $xoopsTpl->assign('upload_limit', Rules::uploadLimit((string) ini_get('upload_max_filesize'), (string) ini_get('post_max_size')));
     $xoopsTpl->assign('editor_token', (string) $GLOBALS['xoopsSecurity']->createToken());
+    // 批次貼上框的樣式與色票下拉選單（值取自 Rules，文字取自語系常數）
+    $batchStyles = [];
+    foreach (Rules::STYLES as $v) {
+        $batchStyles[] = ['value' => $v, 'label' => constant('_AM_NKFISH_TAB_ITEM_STYLE_' . strtoupper($v))];
+    }
+    $batchColors = [];
+    foreach (Rules::COLORS as $v) {
+        $batchColors[] = ['value' => $v, 'label' => constant('_AM_NKFISH_TAB_COLOR_' . strtoupper($v))];
+    }
+    $xoopsTpl->assign('batch_styles', $batchStyles);
+    $xoopsTpl->assign('batch_colors', $batchColors);
 }
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/font-awesome/css/font-awesome.css');
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/xoops_adm4.css');
