@@ -1,7 +1,7 @@
 <?php
 xoops_loadLanguage('modinfo_common', 'tadtools');
 
-define('_MI_NKFISH_TAB_NAME', '分類連結專區');
+define('_MI_NKFISH_TAB_NAME', 'nkfish_頁籤');
 define('_MI_NKFISH_TAB_DESC', '學校網站對外連結與檔案的分類管理（專區、頁籤、通關密碼）');
 define('_MI_NKFISH_TAB_ADMENU1', '專區總覽');
 define('_MI_NKFISH_TAB_ADMENU1_DESC', '專區總覽與專區工作台');
