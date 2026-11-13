@@ -20,3 +20,4 @@ define('_MD_NKFISH_TAB_TAB_PASS_LABEL', 'This tab needs a passcode. Enter the pa
 define('_MD_NKFISH_TAB_NEED_PASS_SR', '(passcode required)');
 
 define('_MD_NKFISH_TAB_RECOMMENDER', 'Recommended by: ');
+define('_MD_NKFISH_TAB_EDITOR_OFF_LABEL', 'Disabled');

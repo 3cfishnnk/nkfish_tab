@@ -13,6 +13,25 @@ $xoopsOption['pagetype'] = 'admin';
 require_once dirname(dirname(dirname(__DIR__))) . '/mainfile.php';
 require_once __DIR__ . '/functions.php';
 
+// 輸出 JSON 並結束：關閉 XOOPS logger、清空所有輸出緩衝（比照核心 menus_prepare_ajax／menus_send_json）
+function nkfish_tab_send_json(array $res): void
+{
+    if (isset($GLOBALS['xoopsLogger']) && is_object($GLOBALS['xoopsLogger'])) {
+        $GLOBALS['xoopsLogger']->activated = false;
+    }
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+    }
+    $json = json_encode($res, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    echo $json === false ? '{"ok":false,"message":"JSON encode error","errors":["json"]}' : $json;
+    exit;
+}
+
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
 
 // 登入與本模組管理員：在載入 cp_header 之前自行判斷（cp_header 失敗時會以 HTML 轉址回應）

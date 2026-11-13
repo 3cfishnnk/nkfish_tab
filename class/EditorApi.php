@@ -275,7 +275,8 @@ final class EditorApi
         $cur = null;
         if ($itemId > 0) {
             $cur = Item::find($itemId);
-            if (!$cur) {
+            // 有送 tab_id 時必須是該項目所屬頁籤（不讓別的頁籤畫面改到不屬於它的項目）
+            if (!$cur || ($tabId > 0 && (int) $cur['tab_id'] !== $tabId)) {
                 return Editor::response(false, [], '找不到項目', ['not_found']);
             }
             $tabId = (int) $cur['tab_id'];

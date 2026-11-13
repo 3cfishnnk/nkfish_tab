@@ -134,25 +134,6 @@ function nkfish_tab_ajax_input(): array
     return $in;
 }
 
-// 輸出 JSON 並結束：關閉 XOOPS logger、清空所有輸出緩衝（比照核心 menus_prepare_ajax／menus_send_json）
-function nkfish_tab_send_json(array $res): void
-{
-    if (isset($GLOBALS['xoopsLogger']) && is_object($GLOBALS['xoopsLogger'])) {
-        $GLOBALS['xoopsLogger']->activated = false;
-    }
-    while (ob_get_level()) {
-        ob_end_clean();
-    }
-    if (!headers_sent()) {
-        header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: no-store');
-        header('X-Content-Type-Options: nosniff');
-    }
-    $json = json_encode($res, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    echo $json === false ? '{"ok":false,"message":"JSON encode error","errors":["json"]}' : $json;
-    exit;
-}
-
 /**
  * 預覽 HTML：以前臺共用片段樣板渲染 groups，外框 ntb-tabs ntbe-preview（不含 ntb-js）與 is-active 面板由這裡包上。
  * ajax.php（EditorApi 的 renderer）與 editor.php（第一次載入）共用，確保兩處輸出一致。
