@@ -4,13 +4,13 @@ namespace XoopsModules\Nkfish_tab;
 
 /**
  * 專區管理（後台）。validate／writeAllowed 是純函式，可在 CLI 測試；其餘碰資料庫。
- * 輸入陣列鍵：title、description、sort、enabled、standalone、pass、clear。
+ * 輸入陣列鍵：title、description、sort、enabled、standalone、tab_style、tab_color、pass、clear。
  */
 final class Zone
 {
     const TITLE_MAX = 100;
 
-    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long */
+    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、tab_style_invalid、tab_color_invalid */
     public static function validate(array $in): array
     {
         $errors = [];
@@ -19,6 +19,13 @@ final class Zone
             $errors[] = 'title_required';
         } elseif ($len > self::TITLE_MAX) {
             $errors[] = 'title_too_long';
+        }
+        $style = (string) ($in['tab_style'] ?? '');
+        if ($style !== '' && !Rules::validTabStyle($style)) {
+            $errors[] = 'tab_style_invalid';
+        }
+        if (!Rules::validTabColor((string) ($in['tab_color'] ?? ''))) {
+            $errors[] = 'tab_color_invalid';
         }
 
         return $errors;
@@ -73,6 +80,14 @@ final class Zone
         return is_array($r) ? $r : null;
     }
 
+    /** 空樣式存預設 folder（validate 已確保非空值合法） */
+    private static function styleValue($v): string
+    {
+        $v = (string) $v;
+
+        return $v === '' ? 'folder' : $v;
+    }
+
     private static function sortValue($v): int
     {
         return Rules::clampSort($v);
@@ -88,9 +103,11 @@ final class Zone
         $db = $GLOBALS['xoopsDB'];
         $now = time();
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
-        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `standalone`, `create_time`, `update_time`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `standalone`, `tab_style`, `tab_color`, `create_time`, `update_time`) VALUES ('
             . "'" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape((string) ($in['description'] ?? '')) . "', '" . $db->escape($hash) . "', "
-            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['standalone']) ? 0 : 1) . ', ' . $now . ', ' . $now . ')';
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['standalone']) ? 0 : 1) . ', '
+            . "'" . $db->escape(self::styleValue($in['tab_style'] ?? '')) . "', '" . $db->escape((string) ($in['tab_color'] ?? '')) . "', "
+            . $now . ', ' . $now . ')';
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
         }
@@ -116,6 +133,8 @@ final class Zone
             . "`pass_hash` = '" . $db->escape($hash) . "', "
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
             . ', `standalone` = ' . (empty($in['standalone']) ? 0 : 1)
+            . (array_key_exists('tab_style', $in) ? ", `tab_style` = '" . $db->escape(self::styleValue($in['tab_style'])) . "'" : '')
+            . (array_key_exists('tab_color', $in) ? ", `tab_color` = '" . $db->escape((string) $in['tab_color']) . "'" : '')
             . ', `update_time` = ' . time() . ' WHERE `zone_id` = ' . (int) $id;
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => (int) $id];

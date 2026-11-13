@@ -31,6 +31,13 @@ check('中文 100 字合法', [], Zone::validate(['title' => str_repeat('專', 1
 check('101 字過長', ['title_too_long'], Zone::validate(['title' => str_repeat('專', 101)]));
 check('前後空白不算長度', [], Zone::validate(['title' => ' ' . str_repeat('a', 100) . ' ']));
 
+check('樣式顏色合法', [], Zone::validate(['title' => 'a', 'tab_style' => 'underline', 'tab_color' => 'red']));
+check('樣式顏色皆空', [], Zone::validate(['title' => 'a', 'tab_style' => '', 'tab_color' => '']));
+check('樣式 pill 不合法', ['tab_style_invalid'], Zone::validate(['title' => 'a', 'tab_style' => 'pill']));
+check('顏色 gold 不合法', ['tab_color_invalid'], Zone::validate(['title' => 'a', 'tab_color' => 'gold']));
+check('未帶樣式顏色鍵不報錯', [], Zone::validate(['title' => 'a']));
+check('兩者皆不合法', ['tab_style_invalid', 'tab_color_invalid'], Zone::validate(['title' => 'a', 'tab_style' => 'pill', 'tab_color' => 'gold']));
+
 $old = password_hash('old', PASSWORD_DEFAULT);
 $new = Rules::passHashFor($old, 'nk2026', false);
 check('新密碼可驗證', true, password_verify('nk2026', $new));

@@ -4,6 +4,7 @@
 // chk_1／go_1：頁籤表新增 pass_hash（頁籤通關密碼雜湊）。
 // chk_2／go_2：項目表新增 display_style、color、recommender、thumb_name、thumb_source 五欄（顯示樣式與縮圖）。
 // chk_3／go_3：頁籤表新增 columns（每列欄數，預設 3）、專區表新增 standalone（獨立頁面，預設 0）。
+// chk_4／go_4：專區表新增 tab_style（頁籤列樣式，預設 folder）、tab_color（頁籤色票，預設空字串）。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -88,6 +89,32 @@ class Update
         }
         if (!self::hasColumn('nkfish_tab_zone', 'standalone')) {
             $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `standalone` tinyint(1) NOT NULL DEFAULT 0 COMMENT '以獨立頁面顯示'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 專區表缺 tab_style 或 tab_color 任一時回傳 true */
+    public static function chk_4(): bool
+    {
+        return !self::hasColumn('nkfish_tab_zone', 'tab_style') || !self::hasColumn('nkfish_tab_zone', 'tab_color');
+    }
+
+    /** 補專區 tab_style（既有專區為 folder）與 tab_color（既有專區為空字串）；各欄先查是否存在，可重複執行。成功回 true */
+    public static function go_4($module = null): bool
+    {
+        global $xoopsDB;
+        if (!self::hasColumn('nkfish_tab_zone', 'tab_style')) {
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `tab_style` varchar(16) NOT NULL DEFAULT 'folder' COMMENT '頁籤列樣式：folder／underline／topline／topline_fade'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasColumn('nkfish_tab_zone', 'tab_color')) {
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `tab_color` varchar(16) NOT NULL DEFAULT '' COMMENT '頁籤色票 key，空字串表示預設藍'";
             if (!$xoopsDB->queryF($sql)) {
                 return false;
             }

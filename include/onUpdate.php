@@ -32,8 +32,13 @@ function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
         return false;
     }
 
+    // 專區頁籤列樣式（預設 folder）與頁籤色票（預設空字串）：欄位不存在才補，既有專區不變
+    if (Update::chk_4() && !Update::go_4($module)) {
+        return false;
+    }
+
     // 日後新增調整時，寫成 Update::chk_N() / go_N()，在此依序呼叫：
-    // if (Update::chk_4() && !Update::go_4($module)) {
+    // if (Update::chk_5() && !Update::go_5($module)) {
     //     return false;
     // }
 
