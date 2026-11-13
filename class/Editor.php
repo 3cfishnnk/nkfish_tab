@@ -88,12 +88,16 @@ final class Editor
     }
 
     /**
-     * 批次網址分類。
-     * 回傳固定形狀 ['error' => string, 'rows' => list<['line'=>int,'url'=>string,'status'=>string]>]：
+     * 批次網址分類（每行可同時帶項目名稱與網址）。
+     * 回傳固定形狀 ['error' => string, 'rows' => list<['line'=>int,'url'=>string,'title'=>string,'status'=>string]>]：
      * - 超過 LINE_MAX 行：error = 'too_many_lines'，rows 為空陣列。
-     * - 否則 error 為空字串；空行略過（不列出）；line 為 1 起算的原始行號，url 為去頭尾空白後的內容。
-     * 判斷順序：invalid → duplicate_input → duplicate_existing → ok（前 $max 筆）→ over_limit。
-     * 每個非空行（含 invalid、over_limit）都會記入「前面已出現」集合，供之後的 duplicate_input 判斷。
+     * - 否則 error 為空字串；空行略過（不列出）；line 為 1 起算的原始行號。
+     * - 網址 = 行內第一個 http:// 或 https://（不分大小寫）開頭的子字串，到第一個空白或全形 ，、｜ 為止（不含）。
+     *   名稱 = 去掉網址後，前後兩段各自去頭尾空白與 , ， 、 | ｜，兩段非空者以一個半形空白相接。
+     * - 找不到網址子字串或 Rules::validUrl 不通過 → invalid，url 為整行去頭尾空白、title 為空字串。
+     * 判斷順序：invalid → title_too_long → duplicate_input → duplicate_existing → ok（前 $max 筆）→ over_limit。
+     * 每個非空行（含 invalid、title_too_long、over_limit）都會記入「前面已出現」集合（invalid 列記整行內容），
+     * 供之後的 duplicate_input 判斷（只比網址）。
      *
      * @param string[] $existingUrls 該頁籤既有連結項目的網址
      */
@@ -107,16 +111,41 @@ final class Editor
         foreach ($existingUrls as $u) {
             $existing[trim((string) $u)] = true;
         }
+        $strip = '/^[\s\x{3000},，、|｜]+|[\s\x{3000},，、|｜]+$/u';
         $rows = [];
         $seen = [];
         $okCount = 0;
         foreach ($lines as $idx => $raw) {
-            $url = trim($raw);
-            if ($url === '') {
+            $whole = preg_replace('/^[\s\x{3000}]+|[\s\x{3000}]+$/u', '', $raw);
+            if ($whole === null) {
+                $whole = trim($raw);
+            }
+            if ($whole === '') {
                 continue;
             }
-            if (!Rules::validUrl($url)) {
+            $url = $whole;
+            $title = '';
+            $found = false;
+            if (preg_match('/https?:\/\/[^\s\x{3000}，、｜]*/iu', $whole, $m, PREG_OFFSET_CAPTURE)) {
+                $found = true;
+                $url = $m[0][0];
+                $before = substr($whole, 0, $m[0][1]);
+                $after = substr($whole, $m[0][1] + strlen($url));
+                $parts = [];
+                foreach ([$before, $after] as $seg) {
+                    $seg = preg_replace($strip, '', $seg);
+                    if ($seg !== null && $seg !== '') {
+                        $parts[] = $seg;
+                    }
+                }
+                $title = implode(' ', $parts);
+            }
+            if (!$found || !Rules::validUrl($url)) {
+                $url = $whole;
+                $title = '';
                 $status = 'invalid';
+            } elseif (mb_strlen($title, 'UTF-8') > self::TITLE_MAX) {
+                $status = 'title_too_long';
             } elseif (isset($seen[$url])) {
                 $status = 'duplicate_input';
             } elseif (isset($existing[$url])) {
@@ -128,7 +157,7 @@ final class Editor
                 $status = 'over_limit';
             }
             $seen[$url] = true;
-            $rows[] = ['line' => $idx + 1, 'url' => $url, 'status' => $status];
+            $rows[] = ['line' => $idx + 1, 'url' => $url, 'title' => $title, 'status' => $status];
         }
 
         return ['error' => '', 'rows' => $rows];

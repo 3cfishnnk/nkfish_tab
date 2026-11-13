@@ -94,6 +94,54 @@ $r = Editor::parseLinks(implode("\n", array_fill(0, 201, 'https://a.example/')),
 check('201 行 too_many_lines', 'too_many_lines', $r['error']);
 check('201 行 rows 空', [], $r['rows']);
 
+// parseLinks：名稱＋網址（規格範例表）
+$tl = [
+    'https://a.example/x',
+    '   ',
+    'ftp://a.example/',
+    'a.example',
+    '教育部全球資訊網 https://www.edu.tw',
+    "臺南市教育局\thttps://www.tn.edu.tw",
+    'https://www.google.com 谷歌',
+    '學務處，https://b.example/',
+    'https://c.example/，教務處',
+    '圖書館 ｜ HTTPS://d.example/',
+    '前 https://e.example/ 後',
+    str_repeat('字', 201) . ' https://f.example/',
+    '另一個名稱 https://a.example/x',
+];
+for ($i = 1; $i <= 20; $i++) {
+    $tl[] = "https://w$i.example/";
+}
+$r = Editor::parseLinks(implode("\n", $tl), [], 20);
+$exp = [
+    [1, 'https://a.example/x', '', 'ok'],
+    [3, 'ftp://a.example/', '', 'invalid'],
+    [4, 'a.example', '', 'invalid'],
+    [5, 'https://www.edu.tw', '教育部全球資訊網', 'ok'],
+    [6, 'https://www.tn.edu.tw', '臺南市教育局', 'ok'],
+    [7, 'https://www.google.com', '谷歌', 'ok'],
+    [8, 'https://b.example/', '學務處', 'ok'],
+    [9, 'https://c.example/', '教務處', 'ok'],
+    [10, 'HTTPS://d.example/', '圖書館', 'ok'],
+    [11, 'https://e.example/', '前 後', 'ok'],
+    [12, 'https://f.example/', str_repeat('字', 201), 'title_too_long'],
+    [13, 'https://a.example/x', '另一個名稱', 'duplicate_input'],
+];
+foreach ($exp as $k => $e) {
+    check("title 列 {$e[0]}", ['line' => $e[0], 'url' => $e[1], 'title' => $e[2], 'status' => $e[3]], $r['rows'][$k]);
+}
+// 前面已有 8 個 ok（行 1、5-11），w1..w12 為第 9..20 個 ok，w13 起 over_limit
+check('title 範例總列數', 12 + 20, count($r['rows']));
+check('title 第 20 個 ok', 'ok', $r['rows'][12 + 11]['status']);
+check('title 第 21 個通過檢查者 over_limit', 'over_limit', $r['rows'][12 + 12]['status']);
+check('title 只有網址則名稱為空', '', Editor::parseLinks('https://z.example/', [])['rows'][0]['title']);
+check('title 前後都有頓號逗號', '甲 乙', Editor::parseLinks('、甲、 https://y.example/ ，乙，', [])['rows'][0]['title']);
+check('title 全形空白頭尾', '丙', Editor::parseLinks("\u{3000}丙\u{3000}https://y.example/", [])['rows'][0]['title']);
+check('title 既有網址重複', ['duplicate_existing'], $statuses(Editor::parseLinks('名 https://x.example/', ['https://x.example/'])));
+check('title invalid 記入已出現（整行）', ['invalid', 'invalid'], $statuses(Editor::parseLinks("a b\na b", [])));
+check('title invalid 的 title 為空', '', Editor::parseLinks('甲 乙', [])['rows'][0]['title']);
+
 // titleFromFile
 check('title pdf', '112學年度行事曆', Editor::titleFromFile('112學年度行事曆.pdf'));
 check('title 多個點', 'a.b', Editor::titleFromFile('a.b.docx'));
