@@ -317,11 +317,36 @@
     var previewArea = qs(root, '#ntbe-preview-area');
     var tabList = qs(root, '#ntbe-tablist');
 
+    // HTML 頁籤：目前頁籤由預覽外框的 data-content-type 判斷，其他頁籤由左側列表的 data-content-type 判斷
+    editor.isHtmlTab = function (tabId) {
+      tabId = parseInt(tabId, 10) || 0;
+      if (tabId && tabId !== editor.state.tabId) {
+        var li = qs(root, '.ntbe-tab[data-tab-id="' + tabId + '"]');
+        return !!li && li.getAttribute('data-content-type') === 'html';
+      }
+      return !!(previewArea && qs(previewArea, '[data-content-type="html"]'));
+    };
+    // 目前頁籤為 HTML 時隱藏批次貼上（按鈕與展開的輸入框）
+    function syncHtmlTab() {
+      var h = editor.isHtmlTab(editor.state.tabId);
+      var bar = qs(root, '#ntbe-toolbar');
+      var box = qs(root, '#ntbe-batch');
+      var btn = qs(root, '#ntbe-batch-open');
+      if (bar) { bar.hidden = h; }
+      if (btn) { btn.hidden = h; }
+      if (h) {
+        if (box) { box.hidden = true; }
+        if (btn) { btn.setAttribute('aria-expanded', 'false'); }
+      }
+    }
+
     editor.setPreview = function (html) {
       if (!previewArea) { return; }
       previewArea.innerHTML = html;
+      syncHtmlTab();
       fire('ntbe:preview-updated', { tabId: editor.state.tabId });
     };
+    syncHtmlTab();
 
     function markCurrent(tabId) {
       qsa(root, '.ntbe-tab').forEach(function (li) {
@@ -1044,6 +1069,7 @@
       var tabId = editor.state.tabId;
       if (!tabId) { editor.notify('error', msgOf(root, 'batch-no-tab')); return Promise.resolve(null); }
       if (!String(text || '').trim()) { editor.notify('error', msgOf(root, 'batch-empty')); return Promise.resolve(null); }
+      if (editor.isHtmlTab(tabId)) { editor.notify('error', editor.errMessage({ errors: ['tab_is_html'] })); return Promise.resolve(null); }
       running = true;
       if (go) { go.disabled = true; }
       list.innerHTML = '';
@@ -1160,6 +1186,7 @@
       tabId = parseInt(tabId, 10) || 0;
       if (!files.length || running) { return Promise.resolve(null); }
       if (!tabId) { editor.notify('error', msgOf(root, 'batch-no-tab')); return Promise.resolve(null); }
+      if (editor.isHtmlTab(tabId)) { editor.notify('error', msgOf(root, 'html-no-file', 'HTML')); return Promise.resolve(null); }
       running = true;
       list.innerHTML = '';
       var created = 0;

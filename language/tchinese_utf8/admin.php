@@ -241,4 +241,9 @@ define('_AM_NKFISH_TAB_TAB_CONTENT_HELP', '選「HTML 頁面」時，前台這�
 define('_AM_NKFISH_TAB_TAB_HTML_CONTENT', 'HTML 內容');
 define('_AM_NKFISH_TAB_ERR_TAB_CONTENT_TYPE_INVALID', '頁籤內容類型不正確');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_TOO_LONG', 'HTML 內容太長（上限 200000 字）');
+define('_AM_NKFISH_TAB_EDITOR_HTML_BADGE', 'HTML');
+define('_AM_NKFISH_TAB_EDITOR_HTML_EDIT', '編輯頁籤內容');
+define('_AM_NKFISH_TAB_EDITOR_HTML_EMPTY', '此頁籤尚無內容');
+define('_AM_NKFISH_TAB_EDITOR_HTML_NO_FILE', 'HTML 頁面頁籤不能放檔案');
+define('_AM_NKFISH_TAB_ERR_TAB_IS_HTML', '此頁籤為 HTML 頁面，不能加入項目');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE', '網站找不到 HTML 過濾元件（HTMLPurifier），無法儲存 HTML 內容');

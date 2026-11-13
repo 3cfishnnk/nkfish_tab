@@ -71,8 +71,9 @@ final class EditorApi
         if (!$tab) {
             return null;
         }
+        $isHtml = ((string) ($tab['content_type'] ?? 'items')) === 'html';
         $items = [];
-        foreach (Front::orderBySort(Item::all($tabId), 'item_id') as $row) {
+        foreach ($isHtml ? [] : Front::orderBySort(Item::all($tabId), 'item_id') as $row) {
             if (isset($override[$row['item_id']])) {
                 $row = array_merge($row, $override[$row['item_id']]);
             }
@@ -91,7 +92,38 @@ final class EditorApi
             'columns' => $columns,
             'items' => $items,
             'groups' => Front::groupByStyle($items),
+            'content_type' => $isHtml ? 'html' : 'items',
+            'html_content' => $isHtml ? (string) ($tab['html_content'] ?? '') : '',
         ];
+    }
+
+    /** HTML 頁籤的編輯頁籤內容連結（相對於 admin/） */
+    public static function tabEditUrl(int $tabId): string
+    {
+        return 'tab.php?op=tab_edit&tab_id=' . $tabId;
+    }
+
+    /**
+     * HTML 頁籤的預覽：與前臺相同的 ntb-html 區塊（內容空時顯示提示）加「編輯頁籤內容」連結；不含項目群組。
+     * 外框 data-content-type="html" 供 js/editor.js 判斷目前頁籤類型。純字串組裝，不碰資料庫。
+     */
+    public static function htmlPreview(array $view): string
+    {
+        $e = static function ($s): string {
+            return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        };
+        $c = static function (string $n, string $d): string {
+            return defined($n) ? (string) constant($n) : $d;
+        };
+        $html = (string) ($view['html_content'] ?? '');
+        $body = trim($html) !== ''
+            ? '<div class="ntb-html">' . $html . '</div>'
+            : '<p class="ntb-muted">' . $e($c('_AM_NKFISH_TAB_EDITOR_HTML_EMPTY', '此頁籤尚無內容')) . '</p>';
+
+        return '<div class="ntb-tabs ntbe-preview" data-content-type="html"><div class="ntb-tabpanel is-active">'
+            . '<p class="ntbe-html-edit"><a class="ntb-btn ntb-btn-secondary" id="ntbe-html-edit" href="' . $e(self::tabEditUrl((int) $view['tab_id'])) . '">'
+            . $e($c('_AM_NKFISH_TAB_EDITOR_HTML_EDIT', '編輯頁籤內容')) . '</a></p>'
+            . $body . '</div></div>';
     }
 
     /**
@@ -99,6 +131,9 @@ final class EditorApi
      */
     public static function render(array $view, bool $editor, array $ctx): string
     {
+        if (($view['content_type'] ?? 'items') === 'html') {
+            return self::htmlPreview($view);
+        }
         if (isset($ctx['renderer']) && is_callable($ctx['renderer'])) {
             return (string) call_user_func($ctx['renderer'], $view, $editor);
         }
@@ -325,8 +360,12 @@ final class EditorApi
     private static function opLinksParse(array $post): array
     {
         $tabId = self::int($post, 'tab_id');
-        if (!Tab::find($tabId)) {
+        $tab = Tab::find($tabId);
+        if (!$tab) {
             return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        if (((string) ($tab['content_type'] ?? 'items')) === 'html') {
+            return Editor::response(false, [], '此頁籤為 HTML 頁面，不能加入項目', ['tab_is_html']);
         }
         $existing = [];
         foreach (Item::all($tabId) as $r) {
@@ -351,8 +390,12 @@ final class EditorApi
     private static function opLinkAdd(array $post, array $ctx): array
     {
         $tabId = self::int($post, 'tab_id');
-        if (!Tab::find($tabId)) {
+        $tab = Tab::find($tabId);
+        if (!$tab) {
             return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        if (((string) ($tab['content_type'] ?? 'items')) === 'html') {
+            return Editor::response(false, [], '此頁籤為 HTML 頁面，不能加入項目', ['tab_is_html']);
         }
         $url = trim(self::str($post, 'url'));
         if (!Rules::validUrl($url)) {
@@ -417,8 +460,12 @@ final class EditorApi
     private static function opFileAdd(array $post, array $files, array $ctx): array
     {
         $tabId = self::int($post, 'tab_id');
-        if (!Tab::find($tabId)) {
+        $tab = Tab::find($tabId);
+        if (!$tab) {
             return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        if (((string) ($tab['content_type'] ?? 'items')) === 'html') {
+            return Editor::response(false, [], '此頁籤為 HTML 頁面，不能加入項目', ['tab_is_html']);
         }
         $file = isset($files['file']) && is_array($files['file']) ? $files['file'] : null;
         $orig = $file !== null && isset($file['name']) && is_string($file['name']) ? basename(str_replace('\\', '/', $file['name'])) : '';

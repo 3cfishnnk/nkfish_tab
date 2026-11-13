@@ -46,7 +46,9 @@ if ($zoneRow) {
     if ($current) {
         $view = EditorApi::tabView((int) $current['tab_id'], $base);
         if ($view !== null) {
-            $previewHtml = nkfish_tab_editor_render_preview($view, true);
+            $previewHtml = $view['content_type'] === 'html'
+                ? EditorApi::render($view, true, [])
+                : nkfish_tab_editor_render_preview($view, true);
         }
     }
 }

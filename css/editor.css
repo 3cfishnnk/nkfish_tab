@@ -114,3 +114,6 @@
     .ntbe-side { flex-basis: auto; max-width: none; width: 100%; }
     .ntbe-panel { width: 100%; }
 }
+.ntbe-html-badge { display: inline-block; padding: 0 .35rem; font-size: .7rem; font-weight: 600; color: #1e3a8a; background: #dbeafe; border-radius: 4px; vertical-align: middle; }
+.ntbe-html-edit { margin: 0 0 .75rem; }
+.ntbe-toolbar[hidden], .ntbe-toolbar [hidden] { display: none !important; }

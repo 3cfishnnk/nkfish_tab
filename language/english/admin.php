@@ -239,4 +239,9 @@ define('_AM_NKFISH_TAB_TAB_CONTENT_HELP', 'With HTML page selected, the front pa
 define('_AM_NKFISH_TAB_TAB_HTML_CONTENT', 'HTML content');
 define('_AM_NKFISH_TAB_ERR_TAB_CONTENT_TYPE_INVALID', 'Invalid tab content type.');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_TOO_LONG', 'The HTML content is too long (limit 200000 characters).');
+define('_AM_NKFISH_TAB_EDITOR_HTML_BADGE', 'HTML');
+define('_AM_NKFISH_TAB_EDITOR_HTML_EDIT', 'Edit tab content');
+define('_AM_NKFISH_TAB_EDITOR_HTML_EMPTY', 'This tab has no content yet');
+define('_AM_NKFISH_TAB_EDITOR_HTML_NO_FILE', 'Files cannot be dropped on an HTML page tab');
+define('_AM_NKFISH_TAB_ERR_TAB_IS_HTML', 'This tab is an HTML page; items cannot be added.');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE', 'HTMLPurifier was not found on this site, so HTML content cannot be saved.');
