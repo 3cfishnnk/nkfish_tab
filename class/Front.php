@@ -207,7 +207,7 @@ final class Front
             'standalone' => !empty($r['standalone']) ? 1 : 0,
             'url' => self::zoneUrl((int) $r['zone_id'], !empty($r['standalone'])),
             'tab_style' => Rules::validTabStyle((string) ($r['tab_style'] ?? '')) ? (string) $r['tab_style'] : 'folder',
-            'tab_color' => Rules::validTabColor((string) ($r['tab_color'] ?? '')) && (string) ($r['tab_color'] ?? '') !== '' ? (string) $r['tab_color'] : '',
+            'tab_color' => Rules::validTabColor((string) ($r['tab_color'] ?? '')) ? (string) $r['tab_color'] : '',
         ];
     }
 
