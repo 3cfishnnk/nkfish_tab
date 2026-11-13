@@ -17,6 +17,10 @@ final class Rules
     const TAB_STYLES = ['folder', 'underline', 'topline', 'topline_fade'];
     const TAB_COLORS = ['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate'];
 
+    // 頁籤內容類型（項目清單／HTML 頁面）與 HTML 內容長度上限（字元）
+    const TAB_CONTENT_TYPES = ['items', 'html'];
+    const HTML_MAX = 200000;
+
     const SORT_MIN = 0;
     const SORT_MAX = 32767;
 

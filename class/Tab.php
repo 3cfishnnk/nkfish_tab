@@ -4,13 +4,14 @@ namespace XoopsModules\Nkfish_tab;
 
 /**
  * 頁籤管理（後台）。validate 是純函式，可在 CLI 測試；其餘碰資料庫。
- * 輸入陣列鍵：title、sort、enabled、pass、clear、columns（每列欄數 1–6；沒給時新增用 3、修改維持原值）。
+ * 輸入陣列鍵：title、sort、enabled、pass、clear、columns（每列欄數 1–6；沒給時新增用 3、修改維持原值）、
+ * content_type（items／html；沒給時新增用 items、修改維持原值）、html_content（存入前經 Html::clean 過濾；沒給時新增為空字串、修改維持原值）。
  */
 final class Tab
 {
     const TITLE_MAX = 100;
 
-    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、columns_invalid */
+    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、columns_invalid、content_type_invalid、html_too_long */
     public static function validate(array $in): array
     {
         $errors = [];
@@ -23,6 +24,12 @@ final class Tab
         if (array_key_exists('columns', $in) && !Rules::validColumns($in['columns'])) {
             $errors[] = 'columns_invalid';
         }
+        if (array_key_exists('content_type', $in) && !in_array($in['content_type'], Rules::TAB_CONTENT_TYPES, true)) {
+            $errors[] = 'content_type_invalid';
+        }
+        if (array_key_exists('html_content', $in) && mb_strlen((string) $in['html_content'], 'UTF-8') > Rules::HTML_MAX) {
+            $errors[] = 'html_too_long';
+        }
 
         return $errors;
     }
@@ -30,6 +37,24 @@ final class Tab
     private static function table(string $short): string
     {
         return $GLOBALS['xoopsDB']->prefix('nkfish_tab_' . $short);
+    }
+
+    /**
+     * 有帶 html_content 時過濾；回傳 [ok, 過濾後內容或 null（沒帶鍵）, 錯誤碼陣列]
+     *
+     * @return array{0:bool,1:?string,2:array}
+     */
+    private static function cleanHtml(array $in): array
+    {
+        if (!array_key_exists('html_content', $in)) {
+            return [true, null, []];
+        }
+        $c = Html::clean((string) $in['html_content']);
+        if (!$c['ok']) {
+            return [false, null, [$c['error']]];
+        }
+
+        return [true, $c['html'], []];
     }
 
     private static function sortValue($v): int
@@ -41,10 +66,10 @@ final class Tab
     public static function all(int $zoneId): array
     {
         $db = $GLOBALS['xoopsDB'];
-        $sql = 'SELECT t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`, COUNT(i.`item_id`) AS item_count'
+        $sql = 'SELECT t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`, t.`content_type`, COUNT(i.`item_id`) AS item_count'
             . ' FROM `' . self::table('tab') . '` t LEFT JOIN `' . self::table('item') . '` i ON i.`tab_id` = t.`tab_id`'
             . ' WHERE t.`zone_id` = ' . (int) $zoneId
-            . ' GROUP BY t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`'
+            . ' GROUP BY t.`tab_id`, t.`zone_id`, t.`title`, t.`pass_hash`, t.`sort`, t.`enabled`, t.`columns`, t.`content_type`'
             . ' ORDER BY t.`sort`, t.`tab_id`';
         $res = $db->queryF($sql);
         $rows = [];
@@ -57,6 +82,7 @@ final class Tab
                 'sort' => (int) $r['sort'],
                 'enabled' => (int) $r['enabled'],
                 'columns' => (int) $r['columns'],
+                'content_type' => (string) $r['content_type'] === 'html' ? 'html' : 'items',
                 'item_count' => (int) $r['item_count'],
             ];
         }
@@ -84,11 +110,18 @@ final class Tab
         if ($errors) {
             return ['ok' => false, 'errors' => $errors, 'id' => 0];
         }
+        [$okHtml, $html, $htmlErr] = self::cleanHtml($in);
+        if (!$okHtml) {
+            return ['ok' => false, 'errors' => $htmlErr, 'id' => 0];
+        }
         $db = $GLOBALS['xoopsDB'];
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
-        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`, `columns`) VALUES ('
+        $type = (string) ($in['content_type'] ?? 'items');
+        // html_content 為 mediumtext 無預設值，嚴格模式下必須明確寫入
+        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`, `columns`, `content_type`, `html_content`) VALUES ('
             . (int) $zoneId . ", '" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape($hash) . "', "
-            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (int) ($in['columns'] ?? 3) . ')';
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (int) ($in['columns'] ?? 3)
+            . ", '" . $db->escape($type) . "', '" . $db->escape($html ?? '') . "')";
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
         }
@@ -118,12 +151,24 @@ final class Tab
         if ($errors) {
             return ['ok' => false, 'errors' => $errors, 'id' => (int) $id];
         }
+        [$okHtml, $html, $htmlErr] = self::cleanHtml($in);
+        if (!$okHtml) {
+            return ['ok' => false, 'errors' => $htmlErr, 'id' => (int) $id];
+        }
         $db = $GLOBALS['xoopsDB'];
         $hash = Rules::passHashFor((string) ($cur['pass_hash'] ?? ''), (string) ($in['pass'] ?? ''), !empty($in['clear']));
+        $extra = '';
+        if (array_key_exists('content_type', $in)) {
+            $extra .= ", `content_type` = '" . $db->escape((string) $in['content_type']) . "'";
+        }
+        if ($html !== null) {
+            $extra .= ", `html_content` = '" . $db->escape($html) . "'";
+        }
         $sql = 'UPDATE `' . self::table('tab') . "` SET `title` = '" . $db->escape(trim((string) $in['title'])) . "', "
             . "`pass_hash` = '" . $db->escape($hash) . "', "
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
             . ', `columns` = ' . (array_key_exists('columns', $in) ? (int) $in['columns'] : (Rules::validColumns($cur['columns'] ?? 3) ? (int) $cur['columns'] : 3))
+            . $extra
             . ' WHERE `tab_id` = ' . (int) $id;
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => (int) $id];

@@ -23,6 +23,13 @@ function check($name, $expected, $actual)
 }
 
 check('空標題', ['title_required'], Tab::validate(['title' => '']));
+// 頁籤內容類型與 HTML 長度
+check('內容類型 page 不合法', ['content_type_invalid'], Tab::validate(['title' => 'a', 'content_type' => 'page']));
+check('內容類型 html 合法', [], Tab::validate(['title' => 'a', 'content_type' => 'html', 'html_content' => '<p>x</p>']));
+check('內容類型 items 合法', [], Tab::validate(['title' => 'a', 'content_type' => 'items']));
+check('HTML 200001 字過長', ['html_too_long'], Tab::validate(['title' => 'a', 'content_type' => 'html', 'html_content' => str_repeat('字', 200001)]));
+check('HTML 200000 字可', [], Tab::validate(['title' => 'a', 'html_content' => str_repeat('字', 200000)]));
+check('未帶兩鍵不檢查', [], Tab::validate(['title' => 'a']));
 check('只有空白', ['title_required'], Tab::validate(['title' => "  \t "]));
 check('缺 title', ['title_required'], Tab::validate([]));
 check('一般標題', [], Tab::validate(['title' => '校務行政']));
