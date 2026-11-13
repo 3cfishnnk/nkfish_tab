@@ -37,8 +37,13 @@ function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
         return false;
     }
 
+    // 頁籤內容類型（預設 items）與 HTML 內容（既有頁籤為空字串）：欄位不存在才補
+    if (Update::chk_5() && !Update::go_5($module)) {
+        return false;
+    }
+
     // 日後新增調整時，寫成 Update::chk_N() / go_N()，在此依序呼叫：
-    // if (Update::chk_5() && !Update::go_5($module)) {
+    // if (Update::chk_6() && !Update::go_6($module)) {
     //     return false;
     // }
 

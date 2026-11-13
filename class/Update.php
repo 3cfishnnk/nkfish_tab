@@ -5,6 +5,7 @@
 // chk_2／go_2：項目表新增 display_style、color、recommender、thumb_name、thumb_source 五欄（顯示樣式與縮圖）。
 // chk_3／go_3：頁籤表新增 columns（每列欄數，預設 3）、專區表新增 standalone（獨立頁面，預設 0）。
 // chk_4／go_4：專區表新增 tab_style（頁籤列樣式，預設 folder）、tab_color（頁籤色票，預設空字串）。
+// chk_5／go_5：頁籤表新增 content_type（內容類型，預設 items）、html_content（HTML 頁面內容，既有列為空字串）。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -116,6 +117,37 @@ class Update
         if (!self::hasColumn('nkfish_tab_zone', 'tab_color')) {
             $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `tab_color` varchar(16) NOT NULL DEFAULT '' COMMENT '頁籤色票 key，空字串表示預設藍'";
             if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 頁籤表缺 content_type 或 html_content 任一時回傳 true */
+    public static function chk_5(): bool
+    {
+        return !self::hasColumn('nkfish_tab_tab', 'content_type') || !self::hasColumn('nkfish_tab_tab', 'html_content');
+    }
+
+    /** 補頁籤 content_type（既有頁籤為 items）與 html_content（既有頁籤為空字串）；各欄先查是否存在，可重複執行。成功回 true */
+    public static function go_5($module = null): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix('nkfish_tab_tab');
+        if (!self::hasColumn('nkfish_tab_tab', 'content_type')) {
+            $sql = 'ALTER TABLE `' . $table . "` ADD `content_type` varchar(10) NOT NULL DEFAULT 'items' COMMENT '頁籤內容類型 items/html'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasColumn('nkfish_tab_tab', 'html_content')) {
+            $sql = 'ALTER TABLE `' . $table . "` ADD `html_content` mediumtext NOT NULL COMMENT 'HTML 頁面內容（已過濾）'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+            // 保險：不論 SQL 模式，既有列一律設為空字串（不會覆蓋已補欄位後才寫入的內容以外的資料，此時欄位剛建立）
+            if (!$xoopsDB->queryF('UPDATE `' . $table . "` SET `html_content` = '' WHERE `html_content` IS NULL")) {
                 return false;
             }
         }
