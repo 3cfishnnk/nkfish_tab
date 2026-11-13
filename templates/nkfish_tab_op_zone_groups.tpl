@@ -5,13 +5,11 @@
                         <li class="ntb-item ntb-item-<{$i.type|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>>
                             <{if $i.type == 'file'}>
                                 <a class="ntb-item-link" href="<{$i.download_url|escape}>"><{$i.title|escape}></a>
-                                <span class="ntb-file-meta"><{$i.orig_name|escape}>（<{$i.size_label|escape}>）</span>
                             <{elseif $i.url}>
                                 <a class="ntb-item-link" href="<{$i.url|escape}>"<{if $i.new_window}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a>
                             <{else}>
                                 <span class="ntb-item-link"><{$i.title|escape}></span>
                             <{/if}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}>
-                            <{if $i.description}><div class="ntb-item-desc"><{$i.description|escape|nl2br}></div><{/if}>
                         </li>
                     <{/foreach}>
                 </ul>
