@@ -13,3 +13,5 @@ define('_MI_NKFISH_TAB_LOCK_MINUTES', '鎖定幾分鐘（1–1440）');
 define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', '全模組共用。超出 1–1440 的值會以最接近的邊界計算。');
 define('_MI_NKFISH_TAB_ADMENU2', '視覺編排');
 define('_MI_NKFISH_TAB_ADMENU2_DESC', '在同一頁切換頁籤、預覽並編排項目');
+define('_MI_NKFISH_TAB_HTML_EDITOR', 'HTML 頁籤使用的編輯器');
+define('_MI_NKFISH_TAB_HTML_EDITOR_DESC', '後台編輯「HTML 頁面」類型的頁籤時使用的所見即所得編輯器（清單來自網站已安裝的編輯器）。');

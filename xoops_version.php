@@ -108,6 +108,32 @@ $modversion['config'][] = [
     'default' => 10,
 ];
 
+//---偏好設定（HTML 頁籤使用的編輯器）---//
+// 選項用網站已安裝的編輯器清單（getList 回傳 值 => 顯示文字，翻轉成 顯示文字 => 值）；取不到時退回內建兩種
+$nkfishTabEditorOptions = ['TinyMCE' => 'tinymce', 'DHTML' => 'dhtmltextarea'];
+try {
+    if (function_exists('xoops_load')) {
+        xoops_load('XoopsEditorHandler');
+    }
+    if (class_exists('XoopsEditorHandler')) {
+        $nkfishTabList = \XoopsEditorHandler::getInstance()->getList();
+        if (is_array($nkfishTabList) && $nkfishTabList) {
+            $nkfishTabEditorOptions = array_flip($nkfishTabList);
+        }
+    }
+} catch (\Throwable $e) {
+    // 保留預設選項
+}
+$modversion['config'][] = [
+    'name' => 'html_editor',
+    'title' => '_MI_NKFISH_TAB_HTML_EDITOR',
+    'description' => '_MI_NKFISH_TAB_HTML_EDITOR_DESC',
+    'formtype' => 'select',
+    'valuetype' => 'text',
+    'default' => 'tinymce',
+    'options' => $nkfishTabEditorOptions,
+];
+
 //---評論（範例，需要時取消註解）---//
 // $modversion['hasComments'] = 1;
 // $modversion['comments'][] = ['pageName' => '單一頁面.php', 'itemName' => '主編號'];

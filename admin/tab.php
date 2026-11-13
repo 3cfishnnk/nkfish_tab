@@ -25,6 +25,9 @@ function nkfish_tab_tab_input(): array
         'pass' => (string) Request::getVar('pass', '', 'POST', 'none'),
         'clear' => Request::getInt('clear', 0, 'POST'),
         'columns' => Request::getString('columns', '3', 'POST'),
+        'content_type' => Request::getString('content_type', 'items', 'POST'),
+        // HTML 內容不在這裡過濾（保留標籤），由 Tab 以 HTMLPurifier 過濾後才存
+        'html_content' => (string) Request::getText('html_content', '', 'POST'),
     ];
 }
 
@@ -35,6 +38,9 @@ function nkfish_tab_tab_error_texts(array $codes): array
         'title_required' => _AM_NKFISH_TAB_ERR_TAB_TITLE_REQUIRED,
         'title_too_long' => _AM_NKFISH_TAB_ERR_TAB_TITLE_TOO_LONG,
         'columns_invalid' => _AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID,
+        'content_type_invalid' => _AM_NKFISH_TAB_ERR_TAB_CONTENT_TYPE_INVALID,
+        'html_too_long' => _AM_NKFISH_TAB_ERR_TAB_HTML_TOO_LONG,
+        'html_filter_unavailable' => _AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE,
         'not_found' => _AM_NKFISH_TAB_ERR_TAB_NOT_FOUND,
         'zone_not_found' => _AM_NKFISH_TAB_ERR_ZONE_NOT_FOUND,
         'db_error' => _AM_NKFISH_TAB_ERR_DB,
@@ -54,6 +60,23 @@ function nkfish_tab_tab_common(array $zone)
     $xoopsTpl->assign('token_form', $token->render());
 }
 
+// 產生 HTML 編輯器的表單元件 HTML（偏好設定決定哪一種編輯器；單獨抽出方便測試時替換）
+function nkfish_tab_tab_editor_html(string $value): string
+{
+    include_once XOOPS_ROOT_PATH . '/class/xoopsformloader.php';
+    $editor = (string) ($GLOBALS['xoopsModuleConfig']['html_editor'] ?? 'tinymce');
+    $el = new \XoopsFormEditor(_AM_NKFISH_TAB_TAB_HTML_CONTENT, 'html_content', [
+        'editor' => $editor,
+        'value' => $value,
+        'rows' => 20,
+        'cols' => 80,
+        'width' => '100%',
+        'height' => '400px',
+    ]);
+
+    return $el->render();
+}
+
 // 顯示表單（新增或編輯）
 function nkfish_tab_tab_form(array $zone, array $tab, int $id, array $errorCodes, bool $hasPass = false)
 {
@@ -61,7 +84,10 @@ function nkfish_tab_tab_form(array $zone, array $tab, int $id, array $errorCodes
     nkfish_tab_tab_common($zone);
     // 欄數不合法（送出被拒時）表單改回預設 3，避免下拉沒有對應選項
     $tab['columns'] = Rules::validColumns($tab['columns'] ?? 3) ? (int) $tab['columns'] : 3;
+    $tab['content_type'] = ($tab['content_type'] ?? 'items') === 'html' ? 'html' : 'items';
+    $tab['html_content'] = (string) ($tab['html_content'] ?? '');
     $xoopsTpl->assign('tab', $tab);
+    $xoopsTpl->assign('html_editor_html', nkfish_tab_tab_editor_html($tab['html_content']));
     $xoopsTpl->assign('tab_id', $id);
     $xoopsTpl->assign('has_pass', $hasPass);
     $xoopsTpl->assign('errors', nkfish_tab_tab_error_texts($errorCodes));
@@ -90,7 +116,7 @@ $back = Workspace::url($zone_id, $tab_id > 0 ? $tab_id : null);
 switch ($op) {
     case 'tab_create':
         $now_op = 'tab_admin_form';
-        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1, 'columns' => 3], 0, []);
+        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1, 'columns' => 3, 'content_type' => 'items', 'html_content' => ''], 0, []);
         break;
 
     case 'tab_quick_store':
@@ -115,6 +141,8 @@ switch ($op) {
             'sort' => (int) $tabRow['sort'],
             'enabled' => (int) $tabRow['enabled'],
             'columns' => (int) $tabRow['columns'],
+            'content_type' => (string) ($tabRow['content_type'] ?? 'items'),
+            'html_content' => (string) ($tabRow['html_content'] ?? ''),
         ], $tab_id, [], ((string) $tabRow['pass_hash']) !== '');
         break;
 

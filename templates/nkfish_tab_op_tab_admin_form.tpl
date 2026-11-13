@@ -1,4 +1,4 @@
-<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled, columns）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
+<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled, columns, content_type, html_content）、html_editor_html（編輯器表單元件 HTML）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb mb-0 ntb-ws-crumb">
         <li class="breadcrumb-item"><a href="<{$overview_url}>"><{$smarty.const._AM_NKFISH_TAB_WS_OVERVIEW}></a></li>
@@ -18,6 +18,35 @@
         <label class="form-label" for="tab_title"><{$smarty.const._AM_NKFISH_TAB_TAB_TITLE}></label>
         <input type="text" class="form-control" id="tab_title" name="title" maxlength="100" required value="<{$tab.title|escape}>">
     </div>
+    <fieldset class="mb-3" id="tab_content_type_box">
+        <legend class="form-label fs-6"><{$smarty.const._AM_NKFISH_TAB_TAB_CONTENT_TYPE}></legend>
+        <div class="form-check form-check-inline">
+            <input type="radio" class="form-check-input" id="tab_ct_items" name="content_type" value="items"<{if $tab.content_type != 'html'}> checked<{/if}>>
+            <label class="form-check-label" for="tab_ct_items"><{$smarty.const._AM_NKFISH_TAB_TAB_CONTENT_ITEMS}></label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input type="radio" class="form-check-input" id="tab_ct_html" name="content_type" value="html"<{if $tab.content_type == 'html'}> checked<{/if}>>
+            <label class="form-check-label" for="tab_ct_html"><{$smarty.const._AM_NKFISH_TAB_TAB_CONTENT_HTML}></label>
+        </div>
+        <div class="form-text"><{$smarty.const._AM_NKFISH_TAB_TAB_CONTENT_HELP}></div>
+    </fieldset>
+    <div class="mb-3" id="tab_html_box"<{if $tab.content_type != 'html'}> hidden<{/if}>>
+        <{$html_editor_html}>
+    </div>
+    <script>
+    (function () {
+        var box = document.getElementById('tab_html_box');
+        var radios = document.querySelectorAll('input[name="content_type"]');
+        if (!box) { return; }
+        function sync() {
+            var on = false;
+            for (var i = 0; i < radios.length; i++) { if (radios[i].checked && radios[i].value === 'html') { on = true; } }
+            box.hidden = !on;
+        }
+        for (var i = 0; i < radios.length; i++) { radios[i].addEventListener('change', sync); }
+        sync();
+    })();
+    </script>
     <div class="mb-3">
         <label class="form-label" for="tab_sort"><{$smarty.const._AM_NKFISH_TAB_ZONE_SORT}></label>
         <input type="number" class="form-control" id="tab_sort" name="sort" min="0" max="32767" value="<{$tab.sort|default:0}>">
