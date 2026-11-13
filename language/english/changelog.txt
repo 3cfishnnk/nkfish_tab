@@ -1,3 +1,12 @@
+Categorized Links 1.4.0 (released 2026/11/13)
+=============================================
+1. "Batch paste" in the visual editor now accepts an item name together with the URL on each line, for example "Ministry of Education https://www.edu.tw"; separate them with a space or a tab, put the name before or after the URL, and paste two columns copied from Excel as is; lines with only a URL still fetch the page title
+2. Put a space or a tab after the URL rather than a comma
+3. New "Style" and "Color" lists next to the box: the style defaults to Button and the color to Random (picked from the eight colors, never the same as the previous item), or choose a fixed color; only buttons and tiles use a color
+4. Lines with a name in the text link, button or card style no longer contact the site, so 20 links are created in seconds; the image card and tile styles still capture a thumbnail but keep the name you wrote
+5. Lines whose name is over 200 characters are not created and the result list says the name is too long
+6. The database tables are unchanged; press "Update" in the module manager to refresh the templates, then reload the visual editor with Ctrl+F5
+
 Categorized Links 1.3.0 (released 2026/11/13)
 =============================================
 1. Each zone can now choose its own "Tab bar style": Folder (the default, the original look), Underline, Top line or Top line with fade
