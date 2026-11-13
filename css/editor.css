@@ -65,6 +65,23 @@
 .ntbe-btn-danger:hover:not(:disabled) { background: #dc2626; color: #ffffff; border-color: #dc2626; }
 .ntbe-btn-sm { padding: .3rem .65rem; font-size: .8rem; }
 
+/* 批次網址與拖檔上傳（3.6、3.7）：工具列、貼上框、結果清單、放置提示 */
+.ntbe-toolbar { margin-bottom: .75rem; }
+.ntbe-batch { margin-bottom: 1rem; padding: .75rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+.ntbe-batch[hidden] { display: none; }
+.ntbe-batch textarea { width: 100%; font-family: inherit; }
+.ntbe-batch-actions { display: flex; gap: .5rem; margin-top: .5rem; }
+.ntbe-results { list-style: none; margin: .75rem 0 0; padding: 0; font-size: .85rem; }
+.ntbe-results:empty { display: none; }
+.ntbe-results li { padding: .25rem 0; border-top: 1px solid #e2e8f0; overflow-wrap: anywhere; color: #334155; }
+.ntbe-results li.is-ok { color: #047857; }
+.ntbe-results li.is-skip { color: #475569; }
+.ntbe-results li.is-fail { color: #b91c1c; }
+.ntbe-drop-hint { position: sticky; top: 0; z-index: 5; margin-bottom: .5rem; padding: .6rem 1rem; text-align: center; font-weight: 600; color: #1d4ed8; background: #eff6ff; border: 2px dashed #2563eb; border-radius: 8px; }
+.ntbe-drop-hint[hidden] { display: none; }
+.ntbe-drop-target { outline: 2px dashed #2563eb; outline-offset: 2px; background: #eff6ff; }
+.ntbe-upload { margin-bottom: 1rem; }
+
 /* 提示框 */
 .ntbe-notices { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: .75rem; }
 .ntbe-toast { display: flex; align-items: center; gap: .5rem; min-width: 260px; max-width: 380px; padding: .85rem 1.25rem; border-radius: 10px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); font-size: .9rem; font-weight: 500; color: #ffffff; opacity: 1; transform: translateY(0); transition: all .25s cubic-bezier(0.16, 1, 0.3, 1); }

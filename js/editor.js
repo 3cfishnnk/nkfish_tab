@@ -35,6 +35,8 @@
  * 3.5 項目編輯面板（由內建擴充 panelModule 掛上；內容來自 #ntbe-panel-template）：
  *   closePanel(opts)       關閉面板；曾送過草稿預覽就重新取得已儲存的預覽（opts.restore === false 不取、opts.noFocus 不移焦點）
  *   後端：item_get（取現值）、preview + draft[...]（250 ms 去抖，只換預覽）、item_save（FormData，錯誤顯示在欄位旁）
+ * 3.6 批次貼網址（batchModule）：batchCreate(text)  links_parse 分類 -> 對 ok 逐筆 link_add -> 逐行更新 -> 重載預覽並提示「新增 N 筆、略過 M 筆」
+ * 3.7 拖檔上傳（uploadModule）：uploadFiles(files, tabId)  一次最多 10 個，超過或超過 uploadLimit 的略過；逐檔 FormData 送 file_add
  * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
  *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
  */
@@ -935,6 +937,258 @@
   }
   use(panelModule);
 
+  // ---- 3.6／3.7 共用小工具 ----
+  function fmt(t) {
+    var a = Array.prototype.slice.call(arguments, 1);
+    var i = 0;
+    return String(t).replace(/%s/g, function () { return a[i++] === undefined ? '' : String(a[i - 1]); });
+  }
+  function msgOf(root, name, dflt) { return root.getAttribute('data-msg-' + name) || dflt || ''; }
+  function fmtSize(b) {
+    if (!b) { return ''; }
+    return b >= 1048576 ? (Math.round(b / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  }
+  function addRow(list, text, cls) {
+    var li = list.ownerDocument.createElement('li');
+    li.className = cls || '';
+    li.textContent = text;
+    list.appendChild(li);
+    return li;
+  }
+  function setRow(li, text, cls) { li.textContent = text; li.className = cls || ''; }
+  // 失敗原因：先用錯誤碼對應的 data-msg-err-*（與編輯面板同一組），沒有就用伺服器訊息
+  function failReason(editor, res) {
+    var root = editor.root;
+    var errs = res && res.errors;
+    if (errs && errs.length) {
+      var t = msgOf(root, 'err-' + String(errs[0]).replace(/_/g, '-'), '');
+      if (t) { return t.replace('%s', fmtSize(editor.uploadLimit)); }
+    }
+    return (res && res.message) || msgOf(root, 'error', 'Error');
+  }
+  function isFatalRes(res) {
+    var errs = res && res.errors;
+    return !!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0));
+  }
+  // 全部做完後換成最新預覽：目前頁籤直接取 preview；別的頁籤則切過去
+  function reloadPreview(editor, tabId) {
+    if (tabId && tabId !== editor.state.tabId) { return editor.selectTab(tabId); }
+    return editor.request({ op: 'preview', tab_id: tabId }).then(function (res) {
+      if (res && res.ok === true && res.data && typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+      return res;
+    }, function () { return null; });
+  }
+
+  // 3.6 批次貼網址：links_parse 分類 -> 對 ok 的逐筆（前一筆完成才送下一筆）link_add -> 逐行更新狀態 -> 重載預覽並提示
+  function batchModule(editor) {
+    var root = editor.root;
+    var form = qs(root, '#ntbe-batch-form');
+    var ta = qs(root, '#ntbe-batch-text');
+    var box = qs(root, '#ntbe-batch');
+    var openBtn = qs(root, '#ntbe-batch-open');
+    var closeBtn = qs(root, '#ntbe-batch-close');
+    var go = qs(root, '#ntbe-batch-go');
+    var list = qs(root, '#ntbe-batch-results');
+    if (!form || !ta || !list) { return; }
+    var STATUS_MSG = {
+      invalid: 'batch-invalid', duplicate_input: 'batch-dup-input',
+      duplicate_existing: 'batch-dup-existing', over_limit: 'batch-over-limit'
+    };
+    var running = false;
+
+    function setOpen(on) {
+      if (box) { box.hidden = !on; }
+      if (openBtn) { openBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+      if (on) { ta.focus(); } else if (openBtn) { openBtn.focus(); }
+    }
+    if (openBtn) { openBtn.addEventListener('click', function () { setOpen(box ? box.hidden : true); }); }
+    if (closeBtn) { closeBtn.addEventListener('click', function () { setOpen(false); }); }
+
+    // 回 Promise：{ created, skipped } 或 null（沒有開始）
+    editor.batchCreate = function (text) {
+      if (running) { return Promise.resolve(null); }
+      var tabId = editor.state.tabId;
+      if (!tabId) { editor.notify('error', msgOf(root, 'batch-no-tab')); return Promise.resolve(null); }
+      if (!String(text || '').trim()) { editor.notify('error', msgOf(root, 'batch-empty')); return Promise.resolve(null); }
+      running = true;
+      if (go) { go.disabled = true; }
+      list.innerHTML = '';
+      function done(r) { running = false; if (go) { go.disabled = false; } return r; }
+      return editor.request({ op: 'links_parse', tab_id: tabId, text: String(text) }).then(function (res) {
+        if (!res || res.ok !== true || !res.data || !Array.isArray(res.data.rows)) {
+          if (!isFatalRes(res)) { editor.notify('error', (res && res.message) || msgOf(root, 'error', 'Error')); }
+          return done(null);
+        }
+        var created = 0;
+        var skipped = 0;
+        var queue = [];
+        res.data.rows.forEach(function (r) {
+          var label = r.url || String(r.line === undefined ? '' : r.line);
+          if (r.status === 'ok') {
+            queue.push({ url: r.url, li: addRow(list, label + ' — ' + msgOf(root, 'batch-waiting'), '') });
+          } else {
+            skipped++;
+            addRow(list, label + ' — ' + msgOf(root, STATUS_MSG[r.status] || 'error'), 'is-skip');
+          }
+        });
+        function failRest(from) {
+          for (var k = from; k < queue.length; k++) {
+            skipped++;
+            setRow(queue[k].li, queue[k].url + ' — ' + fmt(msgOf(root, 'batch-failed'), msgOf(root, 'conn-fail')), 'is-fail');
+          }
+        }
+        function next(i) {
+          if (i >= queue.length) { return Promise.resolve(true); }
+          var q = queue[i];
+          setRow(q.li, q.url + ' — ' + msgOf(root, 'batch-running'), '');
+          return editor.request({ op: 'link_add', tab_id: tabId, url: q.url }).then(function (r) {
+            if (r && r.ok === true && r.data) {
+              created++;
+              setRow(q.li, q.url + ' — ' + (r.data.thumb === 'capture_failed' ? msgOf(root, 'batch-created-no-thumb') : msgOf(root, 'batch-created')), 'is-ok');
+            } else {
+              skipped++;
+              setRow(q.li, q.url + ' — ' + fmt(msgOf(root, 'batch-failed'), failReason(editor, r)), 'is-fail');
+            }
+            return next(i + 1);
+          }, function () { failRest(i); return false; }); // 收不到回應：後面的不送，提示已由請求佇列顯示
+        }
+        return next(0).then(function (finished) {
+          if (!finished) { return done({ created: created, skipped: skipped }); }
+          return reloadPreview(editor, tabId).then(function () {
+            editor.notify('success', fmt(msgOf(root, 'add-summary'), created, skipped));
+            ta.value = '';
+            return done({ created: created, skipped: skipped });
+          });
+        });
+      }, function () { return done(null); });
+    };
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      editor.batchCreate(ta.value);
+    });
+  }
+  use(batchModule);
+
+  // 3.7 拖檔上傳：檔案拖到預覽區（目前頁籤）或左側頁籤（該頁籤）；只處理 dataTransfer.types 含 Files 的拖曳，
+  // 不碰 SortableJS 的排序拖曳。一次最多 UPLOAD_MAX 個，超過或超過 data-upload-limit 的不送出；其餘逐檔以 FormData 送 file_add
+  var UPLOAD_MAX = 10;
+  function uploadModule(editor) {
+    var root = editor.root;
+    var previewArea = qs(root, '#ntbe-preview-area');
+    var tabList = qs(root, '#ntbe-tablist');
+    var hint = qs(root, '#ntbe-drop-hint');
+    var list = qs(root, '#ntbe-upload-results');
+    if (!previewArea || !list) { return; }
+    var marked = null;
+    var running = false;
+
+    function hasFiles(dt) {
+      var t = dt && dt.types;
+      if (!t) { return false; }
+      return typeof t.contains === 'function' ? t.contains('Files') : Array.prototype.indexOf.call(t, 'Files') >= 0;
+    }
+    function targetOf(ev) {
+      var el = ev.target;
+      if (!el || !el.closest) { return null; }
+      var li = el.closest('.ntbe-tab');
+      if (li && tabList && tabList.contains(li)) { return { el: li, tabId: parseInt(li.getAttribute('data-tab-id'), 10) || 0 }; }
+      if (previewArea === el || previewArea.contains(el)) { return { el: previewArea, tabId: editor.state.tabId }; }
+      return null;
+    }
+    function clearMark() {
+      if (marked) { marked.classList.remove('ntbe-drop-target'); marked = null; }
+      if (hint) { hint.hidden = true; }
+    }
+    function mark(t) {
+      if (marked !== t.el) { clearMark(); marked = t.el; marked.classList.add('ntbe-drop-target'); }
+      if (hint) { hint.hidden = false; }
+    }
+
+    // files：File 陣列；回 Promise：{ created, skipped } 或 null（沒有開始）
+    editor.uploadFiles = function (files, tabId) {
+      files = Array.prototype.slice.call(files || []);
+      tabId = parseInt(tabId, 10) || 0;
+      if (!files.length || running) { return Promise.resolve(null); }
+      if (!tabId) { editor.notify('error', msgOf(root, 'batch-no-tab')); return Promise.resolve(null); }
+      running = true;
+      list.innerHTML = '';
+      var created = 0;
+      var skipped = 0;
+      var queue = [];
+      files.forEach(function (f, i) {
+        if (i >= UPLOAD_MAX) {
+          skipped++;
+          addRow(list, f.name + ' — ' + fmt(msgOf(root, 'upload-skipped'), UPLOAD_MAX), 'is-skip');
+        } else if (editor.uploadLimit > 0 && f.size > editor.uploadLimit) {
+          skipped++;
+          addRow(list, f.name + ' — ' + fmt(msgOf(root, 'upload-too-big'), fmtSize(editor.uploadLimit)), 'is-skip');
+        } else {
+          queue.push({ file: f, li: addRow(list, f.name + ' — ' + msgOf(root, 'batch-waiting'), '') });
+        }
+      });
+      function failRest(from) {
+        for (var k = from; k < queue.length; k++) {
+          skipped++;
+          setRow(queue[k].li, queue[k].file.name + ' — ' + fmt(msgOf(root, 'batch-failed'), msgOf(root, 'conn-fail')), 'is-fail');
+        }
+      }
+      function next(i) {
+        if (i >= queue.length) { return Promise.resolve(true); }
+        var q = queue[i];
+        setRow(q.li, q.file.name + ' — ' + msgOf(root, 'upload-running'), '');
+        var fd = new root.ownerDocument.defaultView.FormData();
+        fd.append('op', 'file_add');
+        fd.append('tab_id', String(tabId));
+        fd.append('file', q.file);
+        return editor.request(fd).then(function (r) {
+          if (r && r.ok === true && r.data) {
+            created++;
+            setRow(q.li, q.file.name + ' — ' + msgOf(root, 'upload-done'), 'is-ok');
+          } else {
+            skipped++;
+            setRow(q.li, q.file.name + ' — ' + fmt(msgOf(root, 'batch-failed'), failReason(editor, r)), 'is-fail');
+          }
+          return next(i + 1);
+        }, function () { failRest(i); return false; });
+      }
+      return next(0).then(function (finished) {
+        running = false;
+        if (!finished) { return { created: created, skipped: skipped }; }
+        return reloadPreview(editor, tabId).then(function () {
+          editor.notify('success', fmt(msgOf(root, 'add-summary'), created, skipped));
+          return { created: created, skipped: skipped };
+        });
+      });
+    };
+
+    function onDrag(ev) {
+      if (!hasFiles(ev.dataTransfer)) { return; }
+      var t = targetOf(ev);
+      if (!t) { clearMark(); return; }
+      ev.preventDefault(); // 允許放開
+      try { ev.dataTransfer.dropEffect = 'copy'; } catch (ex) { /* 唯讀時忽略 */ }
+      mark(t);
+    }
+    root.addEventListener('dragenter', onDrag);
+    root.addEventListener('dragover', onDrag);
+    root.addEventListener('dragleave', function (ev) {
+      if (!marked) { return; }
+      var to = ev.relatedTarget;
+      if (!to || !marked.contains(to)) { clearMark(); }
+    });
+    root.addEventListener('dragend', clearMark);
+    root.addEventListener('drop', function (ev) {
+      if (!hasFiles(ev.dataTransfer)) { return; }
+      var t = targetOf(ev);
+      clearMark();
+      if (!t) { return; } // 不在預覽區或頁籤上：交給原生行為（例如面板內的檔案欄位）
+      ev.preventDefault();
+      editor.uploadFiles(ev.dataTransfer.files, t.tabId);
+    });
+  }
+  use(uploadModule);
+
   // ---------- 4. 對外物件與自動啟動 ----------
   function init(root, opts) {
     var ed = create(root, opts);
@@ -943,7 +1197,7 @@
     return ed;
   }
 
-  var api = { create: init, use: use, instances: instances, version: '1.4.0' };
+  var api = { create: init, use: use, instances: instances, version: '1.6.0' };
   global.NkfishTabEditor = api;
 
   function auto() {
