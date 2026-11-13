@@ -60,12 +60,20 @@ final class Item
         return $s === '' ? 'text' : $s;
     }
 
+    /** 需要縮圖的樣式 */
+    const THUMB_STYLES = ['image_card', 'tile'];
+
+    private static function isThumbStyle(string $style): bool
+    {
+        return in_array($style, self::THUMB_STYLES, true);
+    }
+
     /**
      * 決定這次存檔後縮圖該怎麼處理（純函式）：
      * 'capture'（擷取）、'keep'（有縮圖且不動）、'clear'（刪除縮圖）、'none'（沒有縮圖也不處理）。
      * $cur：存檔前的項目列（新增時 null）；$in：本次輸入（type、url）。
      * 優先序：同次手動上傳 → none；連結且重新擷取 → capture；移除縮圖 → clear；非連結 → 刪 auto 縮圖（manual 保留）；
-     * 新增連結 → capture；網址沒變 → keep／none；網址變更：目前是 manual → keep，否則 capture。
+     * 新增連結 → capture；網址沒變 → 有縮圖 keep，沒縮圖且樣式由非縮圖樣式切入 image_card／tile → capture，其餘 none；網址變更：目前是 manual → keep，否則 capture。
      */
     public static function thumbPlan(?array $cur, array $in, bool $manualUploaded, bool $recapture, bool $remove): string
     {
@@ -89,7 +97,12 @@ final class Item
         }
         $changed = (string) ($cur['type'] ?? '') !== 'link' || trim((string) ($cur['url'] ?? '')) !== trim((string) ($in['url'] ?? ''));
         if (!$changed) {
-            return $hasThumb ? 'keep' : 'none';
+            if ($hasThumb) {
+                return 'keep';
+            }
+
+            // 沒縮圖的連結從非縮圖樣式切入 image_card／tile：補擷取一次
+            return self::isThumbStyle(self::styleOf($in)) && !self::isThumbStyle(self::styleOf($cur)) ? 'capture' : 'none';
         }
         if ($hasThumb && $source === 'manual') {
             return 'keep';

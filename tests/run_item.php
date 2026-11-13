@@ -176,5 +176,28 @@ foreach (glob($base . '/*') ?: [] as $f) {
 @rmdir($base);
 Storage::useRoot(null);
 
+// ---- thumbPlan：切換進縮圖樣式時補擷取 ----
+$tl = static function (string $style, string $thumb = '', string $source = '', string $url = 'https://a.example/'): array {
+    return ['type' => 'link', 'url' => $url, 'display_style' => $style, 'thumb_name' => $thumb, 'thumb_source' => $source];
+};
+$ti = static function (string $style, string $url = 'https://a.example/', string $type = 'link'): array {
+    return ['type' => $type, 'url' => $url, 'display_style' => $style];
+};
+check('thumbPlan 新建連結 capture', 'capture', Item::thumbPlan(null, $ti('text'), false, false, false));
+check('thumbPlan card→image_card 無縮圖 capture', 'capture', Item::thumbPlan($tl('card'), $ti('image_card'), false, false, false));
+check('thumbPlan card→tile 無縮圖 capture', 'capture', Item::thumbPlan($tl('card'), $ti('tile'), false, false, false));
+check('thumbPlan text→image_card 無縮圖 capture', 'capture', Item::thumbPlan($tl('text'), $ti('image_card'), false, false, false));
+check('thumbPlan 舊樣式空字串視為 text capture', 'capture', Item::thumbPlan($tl(''), $ti('tile'), false, false, false));
+check('thumbPlan 已是 image_card 無縮圖 none', 'none', Item::thumbPlan($tl('image_card'), $ti('image_card'), false, false, false));
+check('thumbPlan image_card→tile 無縮圖 none', 'none', Item::thumbPlan($tl('image_card'), $ti('tile'), false, false, false));
+check('thumbPlan card→button 無縮圖 none', 'none', Item::thumbPlan($tl('card'), $ti('button'), false, false, false));
+check('thumbPlan 有縮圖切換 keep', 'keep', Item::thumbPlan($tl('card', 'a.jpg', 'auto'), $ti('image_card'), false, false, false));
+check('thumbPlan 手動上傳 none', 'none', Item::thumbPlan($tl('card'), $ti('image_card'), true, false, false));
+check('thumbPlan 勾移除且無縮圖 none', 'none', Item::thumbPlan($tl('card'), $ti('image_card'), false, false, true));
+check('thumbPlan 勾移除且有縮圖 clear', 'clear', Item::thumbPlan($tl('card', 'a.jpg', 'auto'), $ti('image_card'), false, false, true));
+check('thumbPlan 檔案項目切到 image_card none', 'none', Item::thumbPlan(['type' => 'file', 'url' => '', 'display_style' => 'card', 'thumb_name' => '', 'thumb_source' => ''], $ti('image_card', '', 'file'), false, false, false));
+check('thumbPlan 勾重新擷取仍 capture', 'capture', Item::thumbPlan($tl('image_card'), $ti('image_card'), false, true, false));
+check('thumbPlan 網址變更仍 capture', 'capture', Item::thumbPlan($tl('card'), $ti('card', 'https://b.example/'), false, false, false));
+
 echo "pass=$pass fail=$fail\n";
 exit($fail ? 1 : 0);
