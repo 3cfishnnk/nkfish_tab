@@ -143,6 +143,24 @@ define('_AM_NKFISH_TAB_TAB_COLUMNS_HELP', '前臺按鈕、卡片、圖片卡片�
 define('_AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID', '每列欄數只能是 1 到 6 的整數。');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE', '以獨立頁面顯示');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', '勾選後，前臺專區列表會連到不含網站佈景（沒有頁首選單與區塊）的獨立頁面。不勾選時列表連到一般專區頁；獨立頁面網址隨時都可使用。');
+define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', '頁籤樣式');
+define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', '頁籤顏色');
+define('_AM_NKFISH_TAB_TABSTYLE_FOLDER', '資料夾');
+define('_AM_NKFISH_TAB_TABSTYLE_UNDERLINE', '底線');
+define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE', '頂線');
+define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE_FADE', '頂線漸層');
+define('_AM_NKFISH_TAB_TABCOLOR_DEFAULT', '預設');
+define('_AM_NKFISH_TAB_TABCOLOR_BLUE', '藍');
+define('_AM_NKFISH_TAB_TABCOLOR_INDIGO', '靛');
+define('_AM_NKFISH_TAB_TABCOLOR_PURPLE', '紫');
+define('_AM_NKFISH_TAB_TABCOLOR_MAGENTA', '洋紅');
+define('_AM_NKFISH_TAB_TABCOLOR_RED', '紅');
+define('_AM_NKFISH_TAB_TABCOLOR_ORANGE', '橘');
+define('_AM_NKFISH_TAB_TABCOLOR_GREEN', '綠');
+define('_AM_NKFISH_TAB_TABCOLOR_TEAL', '青');
+define('_AM_NKFISH_TAB_TABCOLOR_SLATE', '深灰');
+define('_AM_NKFISH_TAB_ERR_TAB_STYLE_INVALID', '頁籤樣式只能選資料夾、底線、頂線或頂線漸層。');
+define('_AM_NKFISH_TAB_ERR_TAB_COLOR_INVALID', '頁籤顏色不在可選的清單內。');
 define('_AM_NKFISH_TAB_WS_PAGE_URL', '獨立頁面網址');
 define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', '把這個網址提供給訪客，畫面只會顯示此專區的內容，不含網站佈景。專區若有通關密碼，訪客仍須輸入密碼。');
 

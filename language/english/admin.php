@@ -141,6 +141,24 @@ define('_AM_NKFISH_TAB_TAB_COLUMNS_HELP', 'How many buttons or cards sit in one 
 define('_AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID', 'Columns per row must be a whole number from 1 to 6.');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE', 'Show as a standalone page');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', 'When checked, the front zone list links to a standalone page without the site theme (no header, menu or blocks). When unchecked it links to the normal zone page; the standalone page address always works.');
+define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', 'Tab bar style');
+define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', 'Tab bar color');
+define('_AM_NKFISH_TAB_TABSTYLE_FOLDER', 'Folder');
+define('_AM_NKFISH_TAB_TABSTYLE_UNDERLINE', 'Underline');
+define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE', 'Top line');
+define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE_FADE', 'Top line with fade');
+define('_AM_NKFISH_TAB_TABCOLOR_DEFAULT', 'Default');
+define('_AM_NKFISH_TAB_TABCOLOR_BLUE', 'Blue');
+define('_AM_NKFISH_TAB_TABCOLOR_INDIGO', 'Indigo');
+define('_AM_NKFISH_TAB_TABCOLOR_PURPLE', 'Purple');
+define('_AM_NKFISH_TAB_TABCOLOR_MAGENTA', 'Magenta');
+define('_AM_NKFISH_TAB_TABCOLOR_RED', 'Red');
+define('_AM_NKFISH_TAB_TABCOLOR_ORANGE', 'Orange');
+define('_AM_NKFISH_TAB_TABCOLOR_GREEN', 'Green');
+define('_AM_NKFISH_TAB_TABCOLOR_TEAL', 'Teal');
+define('_AM_NKFISH_TAB_TABCOLOR_SLATE', 'Slate');
+define('_AM_NKFISH_TAB_ERR_TAB_STYLE_INVALID', 'The tab bar style must be Folder, Underline, Top line or Top line with fade.');
+define('_AM_NKFISH_TAB_ERR_TAB_COLOR_INVALID', 'The tab bar color is not in the list.');
 define('_AM_NKFISH_TAB_WS_PAGE_URL', 'Standalone page address');
 define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', 'Give this address to visitors; the page shows only this zone, without the site theme. If the zone has a passcode, visitors still have to enter it.');
 
