@@ -148,7 +148,7 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
   background: transparent; color: #495057; cursor: pointer; font-size: .95rem;
 }
 .ntb-tab-btn:hover { background: #e9ecef; }
-.ntb-tab-btn.is-active { background: #fff; color: #0d6efd; font-weight: 700; border-color: #dee2e6; margin-bottom: -2px; border-bottom: 2px solid #fff; }
+.ntb-tab-btn.is-active { background: #fff; color: var(--ntb-tab-accent, #0d6efd); font-weight: 700; border-color: #dee2e6; margin-bottom: -2px; border-bottom: 2px solid #fff; }
 .ntb-tabs.ntb-js .ntb-tabpanel { display: none; }
 .ntb-tabs.ntb-js .ntb-tabpanel.is-active { display: block; }
 .ntb-tabs.ntb-js .ntb-panel-title { display: none; }
@@ -161,6 +161,27 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 @media (max-width: 768px) {
   .ntb-tab-btn { flex: 1 1 auto; }
 }
+/* ===== 頁籤列顏色與樣式（class 加在 div.ntb-tabs 上；色線畫在按鈕自己的邊框，手機換行時仍貼著選中頁籤） ===== */
+.ntb-tabcolor-blue { --ntb-tab-accent: #1d4ed8; --ntb-tab-tint: rgba(29, 78, 216, .08); }
+.ntb-tabcolor-indigo { --ntb-tab-accent: #4338ca; --ntb-tab-tint: rgba(67, 56, 202, .08); }
+.ntb-tabcolor-purple { --ntb-tab-accent: #7e22ce; --ntb-tab-tint: rgba(126, 34, 206, .08); }
+.ntb-tabcolor-magenta { --ntb-tab-accent: #be185d; --ntb-tab-tint: rgba(190, 24, 93, .08); }
+.ntb-tabcolor-red { --ntb-tab-accent: #b91c1c; --ntb-tab-tint: rgba(185, 28, 28, .08); }
+.ntb-tabcolor-orange { --ntb-tab-accent: #c2410c; --ntb-tab-tint: rgba(194, 65, 12, .08); }
+.ntb-tabcolor-green { --ntb-tab-accent: #15803d; --ntb-tab-tint: rgba(21, 128, 61, .08); }
+.ntb-tabcolor-teal { --ntb-tab-accent: #0f766e; --ntb-tab-tint: rgba(15, 118, 110, .08); }
+.ntb-tabcolor-slate { --ntb-tab-accent: #334155; --ntb-tab-tint: rgba(51, 65, 85, .08); }
+.ntb-tabstyle-underline .ntb-tabbar, .ntb-tabstyle-topline .ntb-tabbar, .ntb-tabstyle-topline_fade .ntb-tabbar { border-bottom: 1px solid #dee2e6; }
+.ntb-tabstyle-underline .ntb-tab-btn, .ntb-tabstyle-topline .ntb-tab-btn, .ntb-tabstyle-topline_fade .ntb-tab-btn {
+  border: 0; border-radius: 0; background: #fff;
+}
+.ntb-tabstyle-underline .ntb-tab-btn:hover, .ntb-tabstyle-topline .ntb-tab-btn:hover, .ntb-tabstyle-topline_fade .ntb-tab-btn:hover { background: #e9ecef; }
+.ntb-tabstyle-underline .ntb-tab-btn { border-bottom: 3px solid transparent; }
+.ntb-tabstyle-topline .ntb-tab-btn, .ntb-tabstyle-topline_fade .ntb-tab-btn { border-top: 3px solid transparent; }
+.ntb-tabstyle-underline .ntb-tab-btn.is-active { background: #fff; color: var(--ntb-tab-accent, #0d6efd); border-bottom-color: var(--ntb-tab-accent, #0d6efd); margin-bottom: 0; }
+.ntb-tabstyle-topline .ntb-tab-btn.is-active { background: #fff; color: var(--ntb-tab-accent, #0d6efd); border-top-color: var(--ntb-tab-accent, #0d6efd); margin-bottom: 0; }
+.ntb-tabstyle-topline_fade .ntb-tab-btn.is-active { background: linear-gradient(to bottom, var(--ntb-tab-tint, rgba(13, 110, 253, .08)), #fff); color: var(--ntb-tab-accent, #0d6efd); border-top-color: var(--ntb-tab-accent, #0d6efd); margin-bottom: 0; }
+.ntb-tabstyle-topline_fade:not([class*="ntb-tabcolor-"]) .ntb-tab-btn.is-active { color: #0a58ca; }
 .ntb-btn-danger { background: #dc3545; border-color: #dc3545; }
 .ntb-btn-danger:hover { background: #bb2d3b; }
 
