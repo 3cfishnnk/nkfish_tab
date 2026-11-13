@@ -5,12 +5,13 @@
  *   1. 工具函式
  *   2. create(root, opts)：建立一個編輯器實例
  *      2.1 請求佇列 request()：一次只送一個、每個回應後換上新 token、收不到回應時顯示重新整理提示並清空佇列
- *      2.2 提示 notify()：頁內提示（3.3 補正式樣式與關閉按鈕）
+ *      2.2 提示 notify()：成功 role=status 3 秒消失、失敗 role=alert 需手動關閉；ask()：頁內確認對話框
+ *      2.6 deleteItem(itemId)：刪除流程（確認框 -> item_delete -> 更新預覽）
  *      2.3 預覽 setPreview()、點頁籤換預覽 selectTab()、history.replaceState
  *      2.4 快速新增頁籤 quickAdd()
  *      2.5 攔截預覽內連結點擊，點項目時發出 ntbe:item-select（3.5 的編輯面板由此接手）
  *   3. 擴充點：NkfishTabEditor.use(fn) 註冊擴充模組，fn(editor) 在每個實例建立後呼叫
- *      （3.3 刪除確認與提示、3.4 拖曳、3.5 編輯面板、3.6 批次網址、3.7 拖檔都用 use 掛上去，不改本檔核心）
+ *      （3.4 拖曳、3.5 編輯面板、3.6 批次網址、3.7 拖檔都用 use 掛上去，不改本檔核心）
  *   4. 對外物件 window.NkfishTabEditor 與自動啟動
  *
  * 實例對外 API（editor.*）：
@@ -21,7 +22,9 @@
  *   setPreview(html)       換掉預覽 HTML 並發出 ntbe:preview-updated
  *   selectTab(tabId)       切換頁籤（送 preview、更新左欄與網址）
  *   addTabRow(tab)         在左欄尾端加一列頁籤（tab：{tab_id, title}）
- *   notify(type, msg, o)   type：'success' | 'error'；o.refresh 為 true 時附重新整理按鈕
+ *   notify(type, msg, o)   type：'success' | 'error'；o.refresh 為 true 時附重新整理按鈕；失敗提示有關閉鈕
+ *   ask(o)                 頁內對話框，o：{title, message, okText, cancelText, danger}；回 Promise<boolean>
+ *   deleteItem(id, title?) 刪除項目（先問再送 item_delete）；回 Promise<boolean>
  *   state                  { zoneId, tabId }
  * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
  *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
@@ -67,7 +70,14 @@
       connFail: root.getAttribute('data-msg-conn-fail') || 'Connection failed',
       refresh: root.getAttribute('data-msg-refresh') || 'Reload',
       tabAdded: root.getAttribute('data-msg-tab-added') || '',
-      error: root.getAttribute('data-msg-error') || 'Error'
+      error: root.getAttribute('data-msg-error') || 'Error',
+      close: root.getAttribute('data-msg-close') || 'Close',
+      ok: root.getAttribute('data-msg-ok') || 'OK',
+      cancel: root.getAttribute('data-msg-cancel') || 'Cancel',
+      deleteTitle: root.getAttribute('data-msg-delete-title') || 'Delete "%s"?',
+      deleteBody: root.getAttribute('data-msg-delete-body') || 'This cannot be undone.',
+      deleteOk: root.getAttribute('data-msg-delete-ok') || 'Delete',
+      deleted: root.getAttribute('data-msg-deleted') || 'Deleted'
     };
     var editor = {
       root: root,
@@ -89,31 +99,112 @@
       root.dispatchEvent(ev);
     }
 
-    // ---- 2.2 提示 ----
+    // ---- 2.2 提示（成功：role=status、3 秒消失；失敗：role=alert、需手動關閉）----
     var noticeBox = qs(root, '#ntbe-notices');
     editor.notify = function (type, text, o) {
       o = o || {};
       if (!noticeBox) { return null; }
+      var isErr = type === 'error';
       var n = doc.createElement('div');
-      n.className = 'ntbe-notice ' + (type === 'error' ? 'is-error' : 'is-success');
-      n.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      n.className = 'ntbe-notice ntbe-toast ' + (isErr ? 'is-error ntbe-toast-error' : 'is-success ntbe-toast-success');
+      n.setAttribute('role', isErr ? 'alert' : 'status');
       var span = doc.createElement('span');
-      span.className = 'ntbe-notice-text';
+      span.className = 'ntbe-notice-text ntbe-toast-text';
       span.textContent = text;
       n.appendChild(span);
+      function dismiss() { if (n.parentNode) { n.parentNode.removeChild(n); } }
       if (o.refresh) {
         var b = doc.createElement('button');
         b.type = 'button';
-        b.className = 'ntbe-notice-refresh';
+        b.className = 'ntbe-notice-refresh ntbe-toast-btn';
         b.textContent = msg.refresh;
         b.addEventListener('click', function () { reload(); });
         n.appendChild(b);
       }
-      noticeBox.appendChild(n);
-      if (type !== 'error' && o.autoClose !== false) {
-        win.setTimeout(function () { if (n.parentNode) { n.parentNode.removeChild(n); } }, 3000);
+      if (isErr) {
+        var x = doc.createElement('button');
+        x.type = 'button';
+        x.className = 'ntbe-toast-close';
+        x.setAttribute('aria-label', msg.close);
+        x.innerHTML = '<i class="fa fa-times" aria-hidden="true"></i>';
+        x.addEventListener('click', dismiss);
+        n.appendChild(x);
       }
+      noticeBox.appendChild(n);
+      if (!isErr && o.autoClose !== false) { win.setTimeout(dismiss, 3000); }
       return n;
+    };
+
+    // ---- 2.2b 頁內對話框 ask(options)：回 Promise<boolean>（按確定 true；取消、Esc、點背景 false）----
+    // options：{ title, message, okText, cancelText, danger }。role=alertdialog、aria-modal、焦點預設在取消、Tab 在框內循環
+    var openDialog = null;
+    var dialogSeq = 0;
+    editor.ask = function (o) {
+      o = o || {};
+      if (openDialog) { openDialog(false); }
+      var id = 'ntbe-dlg-' + (++dialogSeq);
+      var prevFocus = doc.activeElement;
+      return new Promise(function (resolve) {
+        var back = doc.createElement('div');
+        back.className = 'ntbe-dialog-backdrop';
+        var box = doc.createElement('div');
+        box.className = 'ntbe-dialog';
+        box.setAttribute('role', 'alertdialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-labelledby', id + '-t');
+        box.setAttribute('aria-describedby', id + '-d');
+        var h = doc.createElement('h2');
+        h.className = 'ntbe-dialog-title';
+        h.id = id + '-t';
+        h.textContent = o.title || '';
+        var p = doc.createElement('p');
+        p.className = 'ntbe-dialog-text';
+        p.id = id + '-d';
+        p.textContent = o.message || '';
+        var bar = doc.createElement('div');
+        bar.className = 'ntbe-dialog-actions';
+        var cancel = doc.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'ntbe-btn ntbe-btn-outline ntbe-dialog-cancel';
+        cancel.textContent = o.cancelText || msg.cancel;
+        var ok = doc.createElement('button');
+        ok.type = 'button';
+        ok.className = 'ntbe-btn ' + (o.danger ? 'ntbe-btn-danger' : 'ntbe-btn-primary') + ' ntbe-dialog-ok';
+        if (o.danger) { ok.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i> '; }
+        ok.appendChild(doc.createTextNode(o.okText || msg.ok));
+        bar.appendChild(cancel);
+        bar.appendChild(ok);
+        box.appendChild(h);
+        box.appendChild(p);
+        box.appendChild(bar);
+        back.appendChild(box);
+
+        function close(result) {
+          if (openDialog !== close) { return; }
+          openDialog = null;
+          doc.removeEventListener('keydown', onKey, true);
+          if (back.parentNode) { back.parentNode.removeChild(back); }
+          if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (ex) { /* 原焦點元素已不存在 */ } }
+          resolve(result);
+        }
+        function onKey(ev) {
+          if (ev.key === 'Escape' || ev.key === 'Esc') {
+            ev.preventDefault();
+            close(false);
+          } else if (ev.key === 'Tab') {
+            if (ev.shiftKey && doc.activeElement === cancel) { ev.preventDefault(); ok.focus(); }
+            else if (!ev.shiftKey && doc.activeElement === ok) { ev.preventDefault(); cancel.focus(); }
+            else if (!box.contains(doc.activeElement)) { ev.preventDefault(); cancel.focus(); }
+          }
+        }
+        cancel.addEventListener('click', function () { close(false); });
+        ok.addEventListener('click', function () { close(true); });
+        back.addEventListener('click', function (ev) { if (ev.target === back) { close(false); } });
+        openDialog = close;
+        doc.addEventListener('keydown', onKey, true);
+        root.appendChild(back);
+        cancel.focus();
+      });
     };
 
     // ---- 2.1 請求佇列 ----
@@ -323,6 +414,39 @@
       });
     }
 
+    // ---- 2.6 刪除項目：開確認框 -> 確認後送 item_delete -> 以回傳的 html 更新預覽 ----
+    // 回 Promise<boolean>：true = 已刪除；false = 取消或失敗（失敗已提示）。3.5 的面板刪除鈕呼叫本函式
+    editor.deleteItem = function (itemId, itemTitle) {
+      itemId = parseInt(itemId, 10) || 0;
+      if (!itemId) { return Promise.resolve(false); }
+      if (!itemTitle && previewArea) {
+        var el = qs(previewArea, '[data-item-id="' + itemId + '"]');
+        itemTitle = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+      }
+      return editor.ask({
+        title: msg.deleteTitle.replace('%s', itemTitle || ('#' + itemId)),
+        message: msg.deleteBody,
+        okText: msg.deleteOk,
+        cancelText: msg.cancel,
+        danger: true
+      }).then(function (yes) {
+        if (!yes) { return false; }
+        return editor.request({ op: 'item_delete', item_id: itemId }).then(function (res) {
+          if (!res || res.ok !== true || !res.data) {
+            var errs = res && res.errors;
+            if (!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0))) {
+              editor.notify('error', (res && res.message) || msg.error); // token／權限錯誤已由請求佇列提示
+            }
+            return false;
+          }
+          if (typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+          editor.notify('success', msg.deleted);
+          fire('ntbe:item-deleted', { itemId: itemId });
+          return true;
+        }, function () { return false; });
+      });
+    };
+
     return editor;
   }
 
@@ -342,7 +466,7 @@
     return ed;
   }
 
-  var api = { create: init, use: use, instances: instances, version: '1.2.0' };
+  var api = { create: init, use: use, instances: instances, version: '1.3.0' };
   global.NkfishTabEditor = api;
 
   function auto() {
