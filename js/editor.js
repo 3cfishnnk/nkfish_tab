@@ -461,6 +461,8 @@
         var t = ev.target;
         if (!t || !t.closest) { return; }
         var anchor = t.closest('a');
+        // HTML 頁籤的「編輯頁籤內容」連結要真的開啟頁籤表單，不攔截
+        if (anchor && anchor.id === 'ntbe-html-edit') { return; }
         var itemEl = t.closest('[data-item-id]');
         if (anchor || itemEl) { ev.preventDefault(); }
         if (itemEl) {
