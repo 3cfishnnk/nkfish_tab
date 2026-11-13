@@ -164,6 +164,19 @@ final class Item
     }
 
     /**
+     * 把已擷取並存進縮圖目錄的檔案掛到新項目上（thumb_source=auto）。
+     * 供批次建立連結用：呼叫端已先呼叫過一次 Thumb::capture，不重複擷取。成功回 true；失敗不動檔案，由呼叫端決定是否刪檔。
+     */
+    public static function attachCapturedThumb(int $itemId, string $name): bool
+    {
+        if ($itemId <= 0 || !Rules::isThumbName($name)) {
+            return false;
+        }
+
+        return self::setThumbColumns($itemId, $name, 'auto');
+    }
+
+    /**
      * 項目存檔成功後處理縮圖，回傳結果碼：
      * 'manual'（套用手動上傳）、'manual_failed'（寫檔失敗，原縮圖不動）、'captured'、'capture_failed'、'cleared'、'kept'、'none'。
      * 擷取失敗只回碼，不影響項目；失敗時：網址變更且舊縮圖是 auto、或本次勾了移除，才刪舊縮圖。

@@ -32,9 +32,29 @@ final class EditorApi
                 return self::opItemSave($post, $files, $ctx);
             case 'item_delete':
                 return self::opItemDelete($post, $ctx);
+            case 'links_parse':
+                return self::opLinksParse($post);
+            case 'link_add':
+                return self::opLinkAdd($post, $ctx);
+            case 'file_add':
+                return self::opFileAdd($post, $files, $ctx);
         }
 
         return Editor::response(false, [], '不支援的操作', ['unknown_op']);
+    }
+
+    /**
+     * 請求超過 post_max_size 時的回應（PHP 會清空 $_POST、$_FILES，連 op 與 token 都讀不到）。
+     * 供 ajax.php 在守門之前呼叫；不超過回 null，超過回 file_size 失敗回應，不寫入任何資料。
+     * 參數全由呼叫端傳入（method、post、files、CONTENT_LENGTH、post_max_size 位元組數）。
+     */
+    public static function oversizedResponse(string $method, array $post, array $files, int $contentLength, int $postMax): ?array
+    {
+        if (!Rules::isOversizedPost($method, $post, $files, $contentLength, $postMax)) {
+            return null;
+        }
+
+        return Editor::response(false, [], '檔案超過上限 ' . Rules::formatSize($postMax), ['file_size']);
     }
 
     /**
@@ -268,6 +288,115 @@ final class EditorApi
         }
 
         return self::withHtml((int) $cur['tab_id'], $ctx, ['item_id' => $itemId]);
+    }
+
+    private static function opLinksParse(array $post): array
+    {
+        $tabId = self::int($post, 'tab_id');
+        if (!Tab::find($tabId)) {
+            return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        $existing = [];
+        foreach (Item::all($tabId) as $r) {
+            if ((string) $r['type'] === 'link') {
+                $existing[] = (string) $r['url'];
+            }
+        }
+        $res = Editor::parseLinks(self::str($post, 'text'), $existing);
+        if ($res['error'] !== '') {
+            return Editor::response(false, [], '貼上的行數太多，請分批貼上', [$res['error']]);
+        }
+
+        return Editor::response(true, ['rows' => $res['rows']]);
+    }
+
+    /** 網址建立連結：只呼叫一次 Thumb::capture；標題取網頁標題，沒有就用主機名稱；縮圖失敗不影響建立 */
+    private static function opLinkAdd(array $post, array $ctx): array
+    {
+        $tabId = self::int($post, 'tab_id');
+        if (!Tab::find($tabId)) {
+            return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        $url = trim(self::str($post, 'url'));
+        if (!Rules::validUrl($url)) {
+            return Editor::response(false, [], '網址不合法', ['url_invalid']);
+        }
+        $cap = Thumb::capture($url);
+        $title = trim((string) ($cap['title'] ?? ''));
+        if ($title === '') {
+            $host = parse_url($url, PHP_URL_HOST);
+            $title = trim(is_string($host) ? $host : '', '[]');
+        }
+        $in = [
+            'type' => 'link',
+            'title' => $title,
+            'description' => '',
+            'url' => $url,
+            'new_window' => 0,
+            'enabled' => 1,
+            'display_style' => 'text',
+            'color' => '',
+            'recommender' => '',
+            'sort' => self::nextSort($tabId),
+        ];
+        $r = Item::store($tabId, $in, null, null, null, null, (int) ($ctx['uid'] ?? 0));
+        if (!$r['ok']) {
+            if (!empty($cap['ok'])) {
+                Item::deleteThumb((string) $cap['name']);
+            }
+
+            return Editor::response(false, [], '新增連結失敗', $r['errors']);
+        }
+        $thumb = 'capture_failed';
+        if (!empty($cap['ok'])) {
+            if (Item::attachCapturedThumb((int) $r['id'], (string) $cap['name'])) {
+                $thumb = 'ok';
+            } else {
+                Item::deleteThumb((string) $cap['name']);
+            }
+        }
+
+        return Editor::response(true, ['item_id' => (int) $r['id'], 'thumb' => $thumb]);
+    }
+
+    private static function opFileAdd(array $post, array $files, array $ctx): array
+    {
+        $tabId = self::int($post, 'tab_id');
+        if (!Tab::find($tabId)) {
+            return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        $file = isset($files['file']) && is_array($files['file']) ? $files['file'] : null;
+        $orig = $file !== null && isset($file['name']) && is_string($file['name']) ? basename(str_replace('\\', '/', $file['name'])) : '';
+        $in = [
+            'type' => 'file',
+            'title' => Editor::titleFromFile($orig),
+            'description' => '',
+            'url' => '',
+            'new_window' => 0,
+            'enabled' => 1,
+            'display_style' => 'text',
+            'color' => '',
+            'recommender' => '',
+            'sort' => self::nextSort($tabId),
+        ];
+        $r = Item::save(
+            $tabId,
+            0,
+            $in,
+            $file,
+            null,
+            false,
+            false,
+            $ctx['is_uploaded'] ?? null,
+            $ctx['mover'] ?? null,
+            $ctx['limit'] ?? null,
+            (int) ($ctx['uid'] ?? 0)
+        );
+        if (!$r['ok']) {
+            return Editor::response(false, [], '上傳失敗，請檢查檔案', $r['errors']);
+        }
+
+        return Editor::response(true, ['item_id' => (int) $r['id'], 'thumb' => (string) $r['thumb']]);
     }
 
     // ---------- 小工具 ----------
