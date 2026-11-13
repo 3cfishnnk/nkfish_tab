@@ -8,6 +8,7 @@ Categorized Links 1.2.0 (released 2026/11/13)
 6. Every error (not found, order out of date, invalid URL, file too large, too many lines pasted, page expired, no permission, etc.) now has a plain message (some server-side messages are still shown in Chinese only)
 7. This version bundles SortableJS 1.15.7 (MIT license) for dragging; it ships with the module and needs no internet access
 8. The database tables are unchanged, so upgrading from 1.1.0 needs no data change; the old zone workspace and forms still work (press "Update" in the module manager to refresh the templates)
+9. Front-end layout tweaks: descriptions in card and image card styles are smaller and light gray (colored cards keep their own text color), and cards no longer show the file name and size; the zone page no longer shows the "Back to zone list" button; the zone and tab passcode boxes are a moderate width and centered
 
 Categorized Links 1.1.0 (released 2026/11/12)
 =============================================
