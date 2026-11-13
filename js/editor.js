@@ -101,6 +101,17 @@
       uploadLimit: parseInt(root.getAttribute('data-upload-limit'), 10) || 0
     };
 
+    // 失敗提示：伺服器訊息優先；沒有訊息時才用錯誤碼對應的 data-msg-err-*（含 %s 者略過），再沒有用通用訊息
+    editor.errMessage = function (res, fallback) {
+      if (res && res.message) { return res.message; }
+      var errs = res && res.errors;
+      if (errs && errs.length) {
+        var t = root.getAttribute('data-msg-err-' + String(errs[0]).replace(/_/g, '-')) || '';
+        if (t && t.indexOf('%s') < 0) { return t; }
+      }
+      return fallback || msg.error;
+    };
+
     function fire(name, detail) {
       var ev;
       if (typeof win.CustomEvent === 'function') {
@@ -269,7 +280,7 @@
         if (data.ok === false && data.errors && data.errors.indexOf && (data.errors.indexOf('token') >= 0 || data.errors.indexOf('no_permission') >= 0)) {
           // token 過期或權限不足：之後的請求都會失敗，提示重新整理並清空佇列
           var pending = queue.splice(0, queue.length);
-          editor.notify('error', data.message || msg.error, { refresh: true });
+          editor.notify('error', editor.errMessage(data), { refresh: true });
           broken = true;
           pending.forEach(function (q) { var e = new Error('token'); e.fatal = true; q.reject(e); });
         }
@@ -334,7 +345,7 @@
       return editor.request({ op: 'preview', tab_id: tabId }).then(function (res) {
         if (my !== switchSeq) { return res; }
         if (!res || res.ok !== true || !res.data) {
-          editor.notify('error', (res && res.message) || msg.error);
+          editor.notify('error', editor.errMessage(res));
           return res;
         }
         editor.state.tabId = tabId;
@@ -384,7 +395,7 @@
       var wasEmpty = tabList && qsa(tabList, '.ntbe-tab').length === 0;
       return editor.request({ op: 'tab_add', zone_id: editor.state.zoneId, title: title }).then(function (res) {
         if (!res || res.ok !== true || !res.data || !res.data.tab) {
-          editor.notify('error', (res && res.message) || msg.error);
+          editor.notify('error', editor.errMessage(res));
           return res;
         }
         editor.addTabRow(res.data.tab);
@@ -448,7 +459,7 @@
           if (!res || res.ok !== true || !res.data) {
             var errs = res && res.errors;
             if (!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0))) {
-              editor.notify('error', (res && res.message) || msg.error); // token／權限錯誤已由請求佇列提示
+              editor.notify('error', editor.errMessage(res)); // token／權限錯誤已由請求佇列提示
             }
             return false;
           }
@@ -531,7 +542,7 @@
         var errs = res && res.errors;
         var mismatch = !!(errs && errs.indexOf && errs.indexOf('order_mismatch') >= 0);
         var fatalErr = !!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0));
-        if (!fatalErr) { editor.notify('error', (res && res.message) || errMsg, { refresh: mismatch }); } // token／權限錯誤已由請求佇列提示
+        if (!fatalErr) { editor.notify('error', editor.errMessage(res, errMsg), { refresh: mismatch }); } // token／權限錯誤已由請求佇列提示
         if (mismatch && kind === 'item' && editor.state.tabId) { editor.selectTab(editor.state.tabId); } // 重載預覽
         return false;
       }, function () {
@@ -867,7 +878,7 @@
       return editor.request({ op: 'item_get', item_id: c.itemId }).then(function (res) {
         if (cur !== c) { return res; }
         if (!res || res.ok !== true || !res.data || !res.data.item) {
-          if (!isFatalCode(res && res.errors)) { editor.notify('error', (res && res.message) || attr('error', 'Error')); }
+          if (!isFatalCode(res && res.errors)) { editor.notify('error', editor.errMessage(res, attr('error', 'Error'))); }
           closePanel({ restore: false });
           return res;
         }
@@ -964,7 +975,7 @@
       var t = msgOf(root, 'err-' + String(errs[0]).replace(/_/g, '-'), '');
       if (t) { return t.replace('%s', fmtSize(editor.uploadLimit)); }
     }
-    return (res && res.message) || msgOf(root, 'error', 'Error');
+    return editor.errMessage(res, msgOf(root, 'error', 'Error'));
   }
   function isFatalRes(res) {
     var errs = res && res.errors;
@@ -1016,7 +1027,7 @@
       function done(r) { running = false; if (go) { go.disabled = false; } return r; }
       return editor.request({ op: 'links_parse', tab_id: tabId, text: String(text) }).then(function (res) {
         if (!res || res.ok !== true || !res.data || !Array.isArray(res.data.rows)) {
-          if (!isFatalRes(res)) { editor.notify('error', (res && res.message) || msgOf(root, 'error', 'Error')); }
+          if (!isFatalRes(res)) { editor.notify('error', editor.errMessage(res, msgOf(root, 'error', 'Error'))); }
           return done(null);
         }
         var created = 0;

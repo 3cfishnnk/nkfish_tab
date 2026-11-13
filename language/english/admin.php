@@ -146,6 +146,11 @@ define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', 'Give this address to visitors; the pa
 
 // Visual editor page (admin/editor.php, js/editor.js)
 define('_AM_NKFISH_TAB_ERR_AJAX_TOKEN', 'This page has expired. Please reload it and try again.');
+define('_AM_NKFISH_TAB_ERR_NOT_FOUND', 'This item, tab or zone was not found. It may have been deleted; please reload the page.');
+define('_AM_NKFISH_TAB_ERR_ORDER_MISMATCH', 'The order is out of date (it may have been changed elsewhere). Please reload the page and try again.');
+define('_AM_NKFISH_TAB_ERR_UNKNOWN_OP', 'This action is not supported. Please reload the page and try again.');
+define('_AM_NKFISH_TAB_ERR_NO_PERMISSION', 'You do not have permission to do this. Please log in again and try again.');
+define('_AM_NKFISH_TAB_ERR_TOO_MANY_LINES', 'Too many lines were pasted (at most 200 at a time). Please paste in smaller batches.');
 define('_AM_NKFISH_TAB_EDITOR_TITLE', 'Visual editor');
 define('_AM_NKFISH_TAB_EDITOR_OPEN', 'Visual editor');
 define('_AM_NKFISH_TAB_EDITOR_ZONE', 'Zone');

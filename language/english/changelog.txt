@@ -1,3 +1,14 @@
+Categorized Links 1.2.0 (released 2026/11/13)
+=============================================
+1. New "Visual editor" page (admin menu "Visual editor", also reachable from the zone workspace): pick a tab on the left and see the same layout as the front end in the middle; click an item to edit it in a panel that slides in from the right, and the preview follows as you change the style, color or title
+2. Drag-and-drop ordering is saved at once: dragging a tab or an item saves automatically, so "Save order and enabled" is no longer needed; items can be dragged into another style group; if dragging is inconvenient, use the "Move up / Move down" buttons in the edit panel; if someone else changed the order meanwhile, you are asked to reload
+3. Batch paste of URLs: paste several lines of URLs to create many link items at once (up to 20 per batch, up to 200 pasted lines); duplicate or invalid URLs are explained line by line; site thumbnails are captured automatically
+4. Drag-and-drop file upload: drop files onto the page to upload them as file items, up to 10 files at a time; the size limit follows the server's post_max_size and the module settings, and files that are too large are skipped with a reason
+5. Deleting asks for confirmation inside the page (instead of a browser dialog) and shows which item will be deleted
+6. Every error (not found, order out of date, invalid URL, file too large, too many lines pasted, page expired, no permission, etc.) now has a plain message (some server-side messages are still shown in Chinese only)
+7. This version bundles SortableJS 1.15.7 (MIT license) for dragging; it ships with the module and needs no internet access
+8. The database tables are unchanged, so upgrading from 1.1.0 needs no data change; the old zone workspace and forms still work (press "Update" in the module manager to refresh the templates)
+
 Categorized Links 1.1.0 (released 2026/11/12)
 =============================================
 1. Items can use one of five display styles: text link (default), button, card, image card and icon tile; neighbouring items with the same style are grouped automatically, and phones show a single column

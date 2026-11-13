@@ -148,6 +148,11 @@ define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', '把這個網址提供給訪客，畫�
 
 // 視覺編排頁（admin/editor.php、js/editor.js）
 define('_AM_NKFISH_TAB_ERR_AJAX_TOKEN', '頁面已逾時，請重新整理後再操作');
+define('_AM_NKFISH_TAB_ERR_NOT_FOUND', '找不到這個項目、頁籤或專區，可能已被刪除，請重新整理頁面。');
+define('_AM_NKFISH_TAB_ERR_ORDER_MISMATCH', '排序已過期（別處可能已經改過），請重新整理頁面後再調整。');
+define('_AM_NKFISH_TAB_ERR_UNKNOWN_OP', '不支援這個操作，請重新整理頁面後再試。');
+define('_AM_NKFISH_TAB_ERR_NO_PERMISSION', '您沒有權限執行此操作，請重新登入後再試。');
+define('_AM_NKFISH_TAB_ERR_TOO_MANY_LINES', '貼上的行數太多（一次最多 200 行），請分批貼上。');
 define('_AM_NKFISH_TAB_EDITOR_TITLE', '視覺編排');
 define('_AM_NKFISH_TAB_EDITOR_OPEN', '視覺編排');
 define('_AM_NKFISH_TAB_EDITOR_ZONE', '專區');
