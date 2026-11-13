@@ -29,6 +29,7 @@
                     <td><{$z.item_count|default:0}></td>
                     <td>
                         <a class="ntb-btn ntb-btn-secondary" href="zone.php?zone_id=<{$z.zone_id}>"><{$smarty.const._AM_NKFISH_TAB_ZONE_ENTER}></a>
+                        <a class="ntb-btn ntb-btn-secondary" href="editor.php?zone_id=<{$z.zone_id}>"><{$smarty.const._AM_NKFISH_TAB_EDITOR_OPEN}></a>
                         <a class="ntb-btn ntb-btn-primary" href="<{$action_file}>?op=zone_edit&amp;zone_id=<{$z.zone_id}>"><{$smarty.const._AM_NKFISH_TAB_EDIT}></a>
                         <button type="submit" form="ntb-del-<{$z.zone_id}>" class="ntb-btn ntb-btn-danger"><{$smarty.const._AM_NKFISH_TAB_DELETE}></button>
                     </td>

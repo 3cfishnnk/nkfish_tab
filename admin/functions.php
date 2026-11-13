@@ -152,3 +152,21 @@ function nkfish_tab_send_json(array $res): void
     echo $json === false ? '{"ok":false,"message":"JSON encode error","errors":["json"]}' : $json;
     exit;
 }
+
+/**
+ * 預覽 HTML：以前臺共用片段樣板渲染 groups，外框 ntb-tabs ntbe-preview（不含 ntb-js）與 is-active 面板由這裡包上。
+ * ajax.php（EditorApi 的 renderer）與 editor.php（第一次載入）共用，確保兩處輸出一致。
+ * 用獨立的 XoopsTpl，不污染頁面本身的樣板變數。
+ */
+function nkfish_tab_editor_render_preview(array $view, bool $editor = true): string
+{
+    require_once XOOPS_ROOT_PATH . '/class/template.php';
+    $tpl = new \XoopsTpl();
+    $tpl->assign('groups', $view['groups']);
+    $tpl->assign('columns', (int) $view['columns']);
+    $tpl->assign('editor', $editor ? 1 : 0);
+
+    return '<div class="ntb-tabs ntbe-preview"><div class="ntb-tabpanel is-active">'
+        . $tpl->fetch('db:nkfish_tab_op_zone_groups.tpl')
+        . '</div></div>';
+}

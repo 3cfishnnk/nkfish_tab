@@ -11,3 +11,5 @@ define('_MI_NKFISH_TAB_LOCK_ATTEMPTS', 'Wrong attempts before lockout (1-99)');
 define('_MI_NKFISH_TAB_LOCK_ATTEMPTS_DESC', 'Shared by the whole module. Values outside 1-99 are treated as the nearest bound. Every wrong passcode is delayed by a fixed 1 second.');
 define('_MI_NKFISH_TAB_LOCK_MINUTES', 'Lockout duration in minutes (1-1440)');
 define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', 'Shared by the whole module. Values outside 1-1440 are treated as the nearest bound.');
+define('_MI_NKFISH_TAB_ADMENU2', 'Visual editor');
+define('_MI_NKFISH_TAB_ADMENU2_DESC', 'Switch tabs, preview and arrange items on one page');

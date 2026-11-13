@@ -1,0 +1,363 @@
+/*
+ * nkfish_tab 後台視覺編排頁（純 JS，不用 jQuery，不依賴外部資源）。
+ *
+ * 結構（後續任務在對應區段擴充）：
+ *   1. 工具函式
+ *   2. create(root, opts)：建立一個編輯器實例
+ *      2.1 請求佇列 request()：一次只送一個、每個回應後換上新 token、收不到回應時顯示重新整理提示並清空佇列
+ *      2.2 提示 notify()：頁內提示（3.3 補正式樣式與關閉按鈕）
+ *      2.3 預覽 setPreview()、點頁籤換預覽 selectTab()、history.replaceState
+ *      2.4 快速新增頁籤 quickAdd()
+ *      2.5 攔截預覽內連結點擊，點項目時發出 ntbe:item-select（3.5 的編輯面板由此接手）
+ *   3. 擴充點：NkfishTabEditor.use(fn) 註冊擴充模組，fn(editor) 在每個實例建立後呼叫
+ *      （3.3 刪除確認與提示、3.4 拖曳、3.5 編輯面板、3.6 批次網址、3.7 拖檔都用 use 掛上去，不改本檔核心）
+ *   4. 對外物件 window.NkfishTabEditor 與自動啟動
+ *
+ * 實例對外 API（editor.*）：
+ *   request(fields)        排入佇列送 POST，回 Promise；fields 可為物件（陣列值重複送出同一鍵，例：{'ids[]': [1,2]}）
+ *                          或 FormData（token 由佇列附上）。resolve 為伺服器 JSON（ok 為 true 或 false 都 resolve）；
+ *                          收不到回應時 reject（err.fatal === true，提示已顯示，呼叫端不必再提示）。
+ *   getToken()             目前持有的 token
+ *   setPreview(html)       換掉預覽 HTML 並發出 ntbe:preview-updated
+ *   selectTab(tabId)       切換頁籤（送 preview、更新左欄與網址）
+ *   addTabRow(tab)         在左欄尾端加一列頁籤（tab：{tab_id, title}）
+ *   notify(type, msg, o)   type：'success' | 'error'；o.refresh 為 true 時附重新整理按鈕
+ *   state                  { zoneId, tabId }
+ * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
+ *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
+ */
+(function (global) {
+  'use strict';
+
+  // ---------- 1. 工具函式 ----------
+  function qs(root, sel) { return root.querySelector(sel); }
+  function qsa(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
+
+  // 把 fields 組成請求本文：form 編碼（URLSearchParams）或 FormData；token 一律放在本文
+  function buildBody(fields, token) {
+    var isForm = typeof global.FormData !== 'undefined' && fields instanceof global.FormData;
+    if (isForm) {
+      fields.set('XOOPS_TOKEN_REQUEST', token);
+      return fields;
+    }
+    var body = new global.URLSearchParams();
+    Object.keys(fields || {}).forEach(function (k) {
+      var v = fields[k];
+      if (Array.isArray(v)) {
+        v.forEach(function (x) { body.append(k, String(x)); });
+      } else if (v !== undefined && v !== null) {
+        body.append(k, String(v));
+      }
+    });
+    body.set('XOOPS_TOKEN_REQUEST', token);
+    return body;
+  }
+
+  // ---------- 2. 編輯器實例 ----------
+  function create(root, opts) {
+    opts = opts || {};
+    var doc = root.ownerDocument;
+    var win = doc.defaultView || global;
+    var doFetch = opts.fetch || function () { return win.fetch.apply(win, arguments); };
+    var reload = opts.reload || function () { win.location.reload(); };
+    var navigate = opts.navigate || function (url) { win.location.href = url; };
+    var ajaxUrl = root.getAttribute('data-ajax') || 'ajax.php';
+    var msg = {
+      busy: root.getAttribute('data-msg-busy') || '',
+      connFail: root.getAttribute('data-msg-conn-fail') || 'Connection failed',
+      refresh: root.getAttribute('data-msg-refresh') || 'Reload',
+      tabAdded: root.getAttribute('data-msg-tab-added') || '',
+      error: root.getAttribute('data-msg-error') || 'Error'
+    };
+    var editor = {
+      root: root,
+      state: {
+        zoneId: parseInt(root.getAttribute('data-zone-id'), 10) || 0,
+        tabId: parseInt(root.getAttribute('data-tab-id'), 10) || 0
+      },
+      uploadLimit: parseInt(root.getAttribute('data-upload-limit'), 10) || 0
+    };
+
+    function fire(name, detail) {
+      var ev;
+      if (typeof win.CustomEvent === 'function') {
+        ev = new win.CustomEvent(name, { bubbles: true, detail: detail || {} });
+      } else {
+        ev = doc.createEvent('CustomEvent');
+        ev.initCustomEvent(name, true, false, detail || {});
+      }
+      root.dispatchEvent(ev);
+    }
+
+    // ---- 2.2 提示 ----
+    var noticeBox = qs(root, '#ntbe-notices');
+    editor.notify = function (type, text, o) {
+      o = o || {};
+      if (!noticeBox) { return null; }
+      var n = doc.createElement('div');
+      n.className = 'ntbe-notice ' + (type === 'error' ? 'is-error' : 'is-success');
+      n.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      var span = doc.createElement('span');
+      span.className = 'ntbe-notice-text';
+      span.textContent = text;
+      n.appendChild(span);
+      if (o.refresh) {
+        var b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'ntbe-notice-refresh';
+        b.textContent = msg.refresh;
+        b.addEventListener('click', function () { reload(); });
+        n.appendChild(b);
+      }
+      noticeBox.appendChild(n);
+      if (type !== 'error' && o.autoClose !== false) {
+        win.setTimeout(function () { if (n.parentNode) { n.parentNode.removeChild(n); } }, 3000);
+      }
+      return n;
+    };
+
+    // ---- 2.1 請求佇列 ----
+    var token = root.getAttribute('data-token') || '';
+    var queue = [];      // { fields, resolve, reject }
+    var running = false;
+    var broken = false;  // 收不到回應後為 true：token 已失去同步，之後的請求直接拒絕
+    editor.getToken = function () { return token; };
+
+    function setBusy(on) {
+      root.classList.toggle('is-busy', on);
+      root.setAttribute('aria-busy', on ? 'true' : 'false');
+    }
+
+    function fatal(err) {
+      broken = true;
+      var pending = queue.splice(0, queue.length); // 清空佇列
+      var e = err instanceof Error ? err : new Error('request failed');
+      e.fatal = true;
+      editor.notify('error', msg.connFail, { refresh: true });
+      pending.forEach(function (p) { p.reject(e); });
+      return e;
+    }
+
+    function pump() {
+      if (running) { return; }
+      var job = queue.shift();
+      if (!job) { setBusy(false); return; }
+      running = true;
+      setBusy(true);
+      var p;
+      try {
+        p = Promise.resolve(doFetch(ajaxUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: buildBody(job.fields, token)
+        })).then(function (res) { return res.json(); });
+      } catch (ex) {
+        p = Promise.reject(ex);
+      }
+      p.then(function (data) {
+        if (!data || typeof data !== 'object') { throw new Error('bad response'); }
+        if (typeof data.token === 'string' && data.token !== '') {
+          token = data.token;
+          root.setAttribute('data-token', token);
+        }
+        running = false;
+        if (data.ok === false && data.errors && data.errors.indexOf && (data.errors.indexOf('token') >= 0 || data.errors.indexOf('no_permission') >= 0)) {
+          // token 過期或權限不足：之後的請求都會失敗，提示重新整理並清空佇列
+          var pending = queue.splice(0, queue.length);
+          editor.notify('error', data.message || msg.error, { refresh: true });
+          broken = true;
+          pending.forEach(function (q) { var e = new Error('token'); e.fatal = true; q.reject(e); });
+        }
+        job.resolve(data);
+        pump();
+      }, function (err) {
+        running = false;
+        var e = fatal(err);
+        job.reject(e);
+        setBusy(false);
+      });
+    }
+
+    editor.request = function (fields) {
+      return new Promise(function (resolve, reject) {
+        if (broken) {
+          var e = new Error('editor is not usable, reload required');
+          e.fatal = true;
+          reject(e);
+          return;
+        }
+        queue.push({ fields: fields || {}, resolve: resolve, reject: reject });
+        pump();
+      });
+    };
+
+    // ---- 2.3 預覽與頁籤切換 ----
+    var previewArea = qs(root, '#ntbe-preview-area');
+    var tabList = qs(root, '#ntbe-tablist');
+
+    editor.setPreview = function (html) {
+      if (!previewArea) { return; }
+      previewArea.innerHTML = html;
+      fire('ntbe:preview-updated', { tabId: editor.state.tabId });
+    };
+
+    function markCurrent(tabId) {
+      qsa(root, '.ntbe-tab').forEach(function (li) {
+        var cur = parseInt(li.getAttribute('data-tab-id'), 10) === tabId;
+        li.classList.toggle('is-current', cur);
+        var a = qs(li, '.ntbe-tab-link');
+        if (a) {
+          if (cur) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); }
+        }
+      });
+    }
+
+    function replaceUrl(tabId) {
+      try {
+        var u = new win.URL(win.location.href);
+        u.searchParams.set('zone_id', String(editor.state.zoneId));
+        u.searchParams.set('tab_id', String(tabId));
+        win.history.replaceState({ tabId: tabId }, '', u.pathname + u.search + u.hash);
+      } catch (ex) { /* 網址更新失敗不影響操作 */ }
+    }
+
+    var switchSeq = 0; // 只套用最後一次點選的回應
+    editor.selectTab = function (tabId) {
+      tabId = parseInt(tabId, 10) || 0;
+      if (!tabId) { return Promise.resolve(null); }
+      var my = ++switchSeq;
+      return editor.request({ op: 'preview', tab_id: tabId }).then(function (res) {
+        if (my !== switchSeq) { return res; }
+        if (!res || res.ok !== true || !res.data) {
+          editor.notify('error', (res && res.message) || msg.error);
+          return res;
+        }
+        editor.state.tabId = tabId;
+        root.setAttribute('data-tab-id', String(tabId));
+        markCurrent(tabId);
+        editor.setPreview(res.data.html);
+        replaceUrl(tabId);
+        fire('ntbe:tab-selected', { tabId: tabId });
+        return res;
+      }, function () { return null; });
+    };
+
+    if (tabList) {
+      tabList.addEventListener('click', function (ev) {
+        var t = ev.target;
+        var link = t && t.closest ? t.closest('.ntbe-tab-link') : null;
+        if (!link || !tabList.contains(link)) { return; }
+        if (ev.button > 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey) { return; } // 讓使用者可用新分頁開
+        ev.preventDefault();
+        var li = link.closest('.ntbe-tab');
+        editor.selectTab(li ? li.getAttribute('data-tab-id') : 0);
+      });
+    }
+
+    // ---- 2.4 快速新增頁籤 ----
+    editor.addTabRow = function (tab) {
+      var tpl = qs(root, '#ntbe-tab-template');
+      if (!tpl || !tabList) { return null; }
+      var frag = tpl.content ? tpl.content.cloneNode(true) : tpl.cloneNode(true);
+      var li = qs(frag, '.ntbe-tab');
+      li.setAttribute('data-tab-id', String(tab.tab_id));
+      qs(li, '.ntbe-tab-title').textContent = tab.title;
+      qs(li, '.ntbe-tab-link').setAttribute('href', (root.getAttribute('data-editor-url') || 'editor.php') + '?zone_id=' + editor.state.zoneId + '&tab_id=' + tab.tab_id);
+      var gear = qs(li, '.ntbe-tab-gear');
+      gear.setAttribute('href', (gear.getAttribute('data-href-base') || 'tab.php?op=tab_edit&tab_id=') + tab.tab_id);
+      tabList.appendChild(li);
+      return li;
+    };
+
+    var quickForm = qs(root, '#ntbe-quick-form');
+    var quickInput = qs(root, '#ntbe-quick-title');
+    var quickBtn = qs(root, '#ntbe-quick-btn');
+    editor.quickAdd = function (title) {
+      title = String(title || '').trim();
+      if (!title) { return Promise.resolve(null); }
+      if (quickBtn) { quickBtn.disabled = true; }
+      var wasEmpty = tabList && qsa(tabList, '.ntbe-tab').length === 0;
+      return editor.request({ op: 'tab_add', zone_id: editor.state.zoneId, title: title }).then(function (res) {
+        if (!res || res.ok !== true || !res.data || !res.data.tab) {
+          editor.notify('error', (res && res.message) || msg.error);
+          return res;
+        }
+        editor.addTabRow(res.data.tab);
+        if (quickInput) { quickInput.value = ''; }
+        editor.notify('success', msg.tabAdded);
+        fire('ntbe:tab-added', { tab: res.data.tab });
+        if (wasEmpty) { editor.selectTab(res.data.tab.tab_id); } // 原本沒有頁籤：直接顯示新頁籤的預覽
+        return res;
+      }, function () { return null; }).then(function (r) {
+        if (quickBtn) { quickBtn.disabled = false; }
+        return r;
+      });
+    };
+    if (quickForm) {
+      quickForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        editor.quickAdd(quickInput ? quickInput.value : '');
+      });
+    }
+
+    // ---- 專區下拉：選了就導向（沒有 JS 時用表單的切換按鈕）----
+    var zoneSel = qs(root, '#ntbe-zone-select');
+    if (zoneSel) {
+      zoneSel.addEventListener('change', function () {
+        navigate((root.getAttribute('data-editor-url') || 'editor.php') + '?zone_id=' + encodeURIComponent(zoneSel.value));
+      });
+    }
+
+    // ---- 2.5 攔截預覽內的連結點擊 ----
+    if (previewArea) {
+      previewArea.addEventListener('click', function (ev) {
+        var t = ev.target;
+        if (!t || !t.closest) { return; }
+        var anchor = t.closest('a');
+        var itemEl = t.closest('[data-item-id]');
+        if (anchor || itemEl) { ev.preventDefault(); }
+        if (itemEl) {
+          fire('ntbe:item-select', { itemId: parseInt(itemEl.getAttribute('data-item-id'), 10) || 0, element: itemEl });
+        }
+      });
+    }
+
+    return editor;
+  }
+
+  // ---------- 3. 擴充點 ----------
+  var modules = [];
+  var instances = [];
+  function use(fn) {
+    modules.push(fn);
+    instances.forEach(function (ed) { fn(ed); });
+  }
+
+  // ---------- 4. 對外物件與自動啟動 ----------
+  function init(root, opts) {
+    var ed = create(root, opts);
+    instances.push(ed);
+    modules.forEach(function (fn) { fn(ed); });
+    return ed;
+  }
+
+  var api = { create: init, use: use, instances: instances, version: '1.2.0' };
+  global.NkfishTabEditor = api;
+
+  function auto() {
+    if (global.NKFISH_TAB_EDITOR_NO_AUTO) { return; }
+    var root = global.document && global.document.getElementById('ntbe-root');
+    if (root && !root.getAttribute('data-ntbe-ready')) {
+      root.setAttribute('data-ntbe-ready', '1');
+      api.editor = init(root);
+    }
+  }
+  if (global.document) {
+    if (global.document.readyState === 'loading') {
+      global.document.addEventListener('DOMContentLoaded', auto);
+    } else {
+      auto();
+    }
+  }
+})(typeof window !== 'undefined' ? window : this);

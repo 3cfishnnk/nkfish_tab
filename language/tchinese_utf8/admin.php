@@ -145,3 +145,27 @@ define('_AM_NKFISH_TAB_ZONE_STANDALONE', '以獨立頁面顯示');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', '勾選後，前臺專區列表會連到不含網站佈景（沒有頁首選單與區塊）的獨立頁面。不勾選時列表連到一般專區頁；獨立頁面網址隨時都可使用。');
 define('_AM_NKFISH_TAB_WS_PAGE_URL', '獨立頁面網址');
 define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', '把這個網址提供給訪客，畫面只會顯示此專區的內容，不含網站佈景。專區若有通關密碼，訪客仍須輸入密碼。');
+
+// 視覺編排頁（admin/editor.php、js/editor.js）
+define('_AM_NKFISH_TAB_ERR_AJAX_TOKEN', '頁面已逾時，請重新整理後再操作');
+define('_AM_NKFISH_TAB_EDITOR_TITLE', '視覺編排');
+define('_AM_NKFISH_TAB_EDITOR_OPEN', '視覺編排');
+define('_AM_NKFISH_TAB_EDITOR_ZONE', '專區');
+define('_AM_NKFISH_TAB_EDITOR_VIEW_FRONT', '前臺檢視');
+define('_AM_NKFISH_TAB_EDITOR_CLASSIC', '傳統管理');
+define('_AM_NKFISH_TAB_EDITOR_TABS', '頁籤');
+define('_AM_NKFISH_TAB_EDITOR_TAB_SETTINGS', '頁籤設定（改名、密碼、欄數、刪除）');
+define('_AM_NKFISH_TAB_EDITOR_DISABLED', '停用');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_LABEL', '快速新增頁籤');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_PLACEHOLDER', '輸入頁籤名稱後按 Enter');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_BTN', '新增');
+define('_AM_NKFISH_TAB_EDITOR_EMPTY', '這個專區還沒有頁籤');
+define('_AM_NKFISH_TAB_EDITOR_EMPTY_HINT', '請在左側輸入頁籤名稱快速新增。');
+define('_AM_NKFISH_TAB_EDITOR_NO_ZONES', '請先到專區管理新增專區');
+define('_AM_NKFISH_TAB_EDITOR_PANEL', '編輯項目');
+define('_AM_NKFISH_TAB_EDITOR_BUSY', '處理中…');
+define('_AM_NKFISH_TAB_EDITOR_CONN_FAIL', '連線失敗，請重新整理頁面');
+define('_AM_NKFISH_TAB_EDITOR_REFRESH', '重新整理');
+define('_AM_NKFISH_TAB_EDITOR_TAB_ADDED', '已新增頁籤');
+define('_AM_NKFISH_TAB_EDITOR_ERR_GENERIC', '操作失敗，請稍後再試');
+define('_AM_NKFISH_TAB_EDITOR_NOTICES', '操作通知');

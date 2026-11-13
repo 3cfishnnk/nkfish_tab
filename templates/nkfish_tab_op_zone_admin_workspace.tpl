@@ -17,6 +17,7 @@
             </select>
             <button type="submit" class="ntb-btn ntb-btn-secondary" id="ntb-zone-switch-btn"><{$smarty.const._AM_NKFISH_TAB_WS_SWITCH_BTN}></button>
         </form>
+        <a class="ntb-btn ntb-btn-primary" id="ntb-ws-editor-link" href="editor.php?zone_id=<{$zone.zone_id}><{if $current_tab}>&amp;tab_id=<{$current_tab.tab_id}><{/if}>"><{$smarty.const._AM_NKFISH_TAB_EDITOR_OPEN}></a>
         <a class="ntb-btn ntb-btn-primary" href="main.php?op=zone_edit&amp;zone_id=<{$zone.zone_id}>"><{$smarty.const._AM_NKFISH_TAB_WS_ZONE_SETTINGS}></a>
     </div>
 </div>

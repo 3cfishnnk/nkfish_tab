@@ -1,0 +1,27 @@
+/* 後台視覺編排頁基本版面（3.2）。正式按鈕、提示、對話框樣式由 3.3 補在本檔；所有 class 以 ntbe- 開頭 */
+.ntbe-layout { display: flex; align-items: flex-start; gap: 1rem; }
+.ntbe-side { flex: 0 0 240px; max-width: 240px; }
+.ntbe-main { flex: 1 1 auto; min-width: 0; }
+.ntbe-panel { flex: 0 0 320px; max-width: 320px; }
+.ntbe-panel[hidden] { display: none; }
+.ntbe-side-h { margin: 0 0 .5rem; font-size: 1rem; }
+.ntbe-tablist { list-style: none; margin: 0 0 1rem; padding: 0; }
+.ntbe-tab { display: flex; align-items: center; justify-content: space-between; gap: .25rem; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: .35rem; background: #fff; }
+.ntbe-tab.is-current { border-color: #2563eb; background: #eff6ff; }
+.ntbe-tab.ntbe-off { opacity: .55; }
+.ntbe-tab-link { flex: 1 1 auto; min-width: 0; padding: .45rem .6rem; color: #1e293b; text-decoration: none; overflow-wrap: anywhere; }
+.ntbe-tab-gear { flex: 0 0 auto; padding: .45rem .6rem; color: #475569; }
+.ntbe-empty { padding: 2rem 1rem; text-align: center; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 6px; }
+.ntbe-empty-title { font-size: 1.1rem; margin: 0 0 .25rem; }
+.ntbe-empty-hint { margin: 0; }
+.ntbe-preview .ntb-item-off, .ntbe-off .ntb-item { opacity: .55; }
+.ntbe-preview .ntbe-off { opacity: .5; }
+.ntbe-notices { position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: flex; flex-direction: column; gap: .5rem; max-width: 380px; }
+.ntbe-notice { padding: .6rem 1rem; border-radius: 8px; color: #fff; background: #047857; }
+.ntbe-notice.is-error { background: #dc2626; }
+.ntbe-notice button { margin-left: .5rem; }
+.ntbe.is-busy .ntbe-main { cursor: progress; }
+@media (max-width: 767px) {
+    .ntbe-layout { flex-direction: column; }
+    .ntbe-side, .ntbe-panel { flex-basis: auto; max-width: none; width: 100%; }
+}

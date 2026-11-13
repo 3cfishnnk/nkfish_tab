@@ -37,18 +37,8 @@ xoops_loadLanguage('main', 'nkfish_tab');
 $ctx = [
     'base' => XOOPS_URL . '/modules/nkfish_tab/',
     'uid' => (int) $xoopsUser->getVar('uid'),
-    // 預覽：以前臺共用片段樣板渲染，外框由這裡包上
-    'renderer' => static function (array $view, bool $editor): string {
-        require_once XOOPS_ROOT_PATH . '/class/template.php';
-        $tpl = new \XoopsTpl();
-        $tpl->assign('groups', $view['groups']);
-        $tpl->assign('columns', (int) $view['columns']);
-        $tpl->assign('editor', $editor ? 1 : 0);
-
-        return '<div class="ntb-tabs ntbe-preview"><div class="ntb-tabpanel is-active">'
-            . $tpl->fetch('db:nkfish_tab_op_zone_groups.tpl')
-            . '</div></div>';
-    },
+    // 預覽：以前臺共用片段樣板渲染（外框在 nkfish_tab_editor_render_preview 內包上）
+    'renderer' => 'nkfish_tab_editor_render_preview',
 ];
 
 nkfish_tab_send_json(nkfish_tab_ajax_admin($method, nkfish_tab_ajax_input(), $_FILES, $ctx));

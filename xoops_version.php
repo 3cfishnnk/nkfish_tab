@@ -62,6 +62,7 @@ $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_show.tpl', 'descript
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_groups.tpl', 'description' => '專區頁籤項目群組片段（前台與後台視覺編排預覽共用）'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_admin_index.tpl', 'description' => '後台專區列表子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_admin_workspace.tpl', 'description' => '後台專區工作台子樣板'];
+$modversion['templates'][] = ['file' => 'nkfish_tab_op_editor.tpl', 'description' => '後台視覺編排頁子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_zone_admin_form.tpl', 'description' => '後台專區表單子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_tab_admin_form.tpl', 'description' => '後台頁籤表單子樣板'];
 $modversion['templates'][] = ['file' => 'nkfish_tab_op_item_admin_form.tpl', 'description' => '後台項目表單子樣板'];

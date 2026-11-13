@@ -143,3 +143,27 @@ define('_AM_NKFISH_TAB_ZONE_STANDALONE', 'Show as a standalone page');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', 'When checked, the front zone list links to a standalone page without the site theme (no header, menu or blocks). When unchecked it links to the normal zone page; the standalone page address always works.');
 define('_AM_NKFISH_TAB_WS_PAGE_URL', 'Standalone page address');
 define('_AM_NKFISH_TAB_WS_PAGE_URL_HELP', 'Give this address to visitors; the page shows only this zone, without the site theme. If the zone has a passcode, visitors still have to enter it.');
+
+// Visual editor page (admin/editor.php, js/editor.js)
+define('_AM_NKFISH_TAB_ERR_AJAX_TOKEN', 'This page has expired. Please reload it and try again.');
+define('_AM_NKFISH_TAB_EDITOR_TITLE', 'Visual editor');
+define('_AM_NKFISH_TAB_EDITOR_OPEN', 'Visual editor');
+define('_AM_NKFISH_TAB_EDITOR_ZONE', 'Zone');
+define('_AM_NKFISH_TAB_EDITOR_VIEW_FRONT', 'View on front');
+define('_AM_NKFISH_TAB_EDITOR_CLASSIC', 'Classic admin');
+define('_AM_NKFISH_TAB_EDITOR_TABS', 'Tabs');
+define('_AM_NKFISH_TAB_EDITOR_TAB_SETTINGS', 'Tab settings (rename, passcode, columns, delete)');
+define('_AM_NKFISH_TAB_EDITOR_DISABLED', 'disabled');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_LABEL', 'Quick add tab');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_PLACEHOLDER', 'Type a tab name and press Enter');
+define('_AM_NKFISH_TAB_EDITOR_QUICK_BTN', 'Add');
+define('_AM_NKFISH_TAB_EDITOR_EMPTY', 'This zone has no tabs yet');
+define('_AM_NKFISH_TAB_EDITOR_EMPTY_HINT', 'Type a tab name on the left to add one.');
+define('_AM_NKFISH_TAB_EDITOR_NO_ZONES', 'Please add a zone in Zone overview first');
+define('_AM_NKFISH_TAB_EDITOR_PANEL', 'Edit item');
+define('_AM_NKFISH_TAB_EDITOR_BUSY', 'Working...');
+define('_AM_NKFISH_TAB_EDITOR_CONN_FAIL', 'Connection failed. Please reload the page.');
+define('_AM_NKFISH_TAB_EDITOR_REFRESH', 'Reload');
+define('_AM_NKFISH_TAB_EDITOR_TAB_ADDED', 'Tab added');
+define('_AM_NKFISH_TAB_EDITOR_ERR_GENERIC', 'The operation failed. Please try again later.');
+define('_AM_NKFISH_TAB_EDITOR_NOTICES', 'Notices');

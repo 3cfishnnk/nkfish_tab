@@ -11,3 +11,5 @@ define('_MI_NKFISH_TAB_LOCK_ATTEMPTS', '連續輸錯幾次就鎖定（1–99）'
 define('_MI_NKFISH_TAB_LOCK_ATTEMPTS_DESC', '全模組共用。超出 1–99 的值會以最接近的邊界計算。每次輸錯固定延遲 1 秒。');
 define('_MI_NKFISH_TAB_LOCK_MINUTES', '鎖定幾分鐘（1–1440）');
 define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', '全模組共用。超出 1–1440 的值會以最接近的邊界計算。');
+define('_MI_NKFISH_TAB_ADMENU2', '視覺編排');
+define('_MI_NKFISH_TAB_ADMENU2_DESC', '在同一頁切換頁籤、預覽並編排項目');
