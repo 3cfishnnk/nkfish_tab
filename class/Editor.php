@@ -92,8 +92,8 @@ final class Editor
      * 回傳固定形狀 ['error' => string, 'rows' => list<['line'=>int,'url'=>string,'title'=>string,'status'=>string]>]：
      * - 超過 LINE_MAX 行：error = 'too_many_lines'，rows 為空陣列。
      * - 否則 error 為空字串；空行略過（不列出）；line 為 1 起算的原始行號。
-     * - 網址 = 行內第一個 http:// 或 https://（不分大小寫）開頭的子字串，到第一個空白或全形 ，、｜ 為止（不含）。
-     *   名稱 = 去掉網址後，前後兩段各自去頭尾空白與 , ， 、 | ｜，兩段非空者以一個半形空白相接。
+     * - 網址 = 行內第一個 http:// 或 https://（不分大小寫）開頭的子字串，到第一個空白或全形 ，、｜（） 為止（不含）；半形括號屬於網址。
+     *   名稱 = 去掉網址後，前後兩段各自去頭尾空白與 , ， 、 | ｜ （ ），兩段非空者以一個半形空白相接。
      * - 找不到網址子字串或 Rules::validUrl 不通過 → invalid，url 為整行去頭尾空白、title 為空字串。
      * 判斷順序：invalid → title_too_long → duplicate_input → duplicate_existing → ok（前 $max 筆）→ over_limit。
      * 每個非空行（含 invalid、title_too_long、over_limit）都會記入「前面已出現」集合（invalid 列記整行內容），
@@ -111,7 +111,7 @@ final class Editor
         foreach ($existingUrls as $u) {
             $existing[trim((string) $u)] = true;
         }
-        $strip = '/^[\s\x{3000},，、|｜]+|[\s\x{3000},，、|｜]+$/u';
+        $strip = '/^[\s\x{3000},，、|｜（）]+|[\s\x{3000},，、|｜（）]+$/u';
         $rows = [];
         $seen = [];
         $okCount = 0;
@@ -126,7 +126,7 @@ final class Editor
             $url = $whole;
             $title = '';
             $found = false;
-            if (preg_match('/https?:\/\/[^\s\x{3000}，、｜]*/iu', $whole, $m, PREG_OFFSET_CAPTURE)) {
+            if (preg_match('/https?:\/\/[^\s\x{3000}，、｜（）]*/iu', $whole, $m, PREG_OFFSET_CAPTURE)) {
                 $found = true;
                 $url = $m[0][0];
                 $before = substr($whole, 0, $m[0][1]);

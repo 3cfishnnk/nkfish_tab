@@ -138,6 +138,11 @@ check('title 第 21 個通過檢查者 over_limit', 'over_limit', $r['rows'][12 
 check('title 只有網址則名稱為空', '', Editor::parseLinks('https://z.example/', [])['rows'][0]['title']);
 check('title 前後都有頓號逗號', '甲 乙', Editor::parseLinks('、甲、 https://y.example/ ，乙，', [])['rows'][0]['title']);
 check('title 全形空白頭尾', '丙', Editor::parseLinks("\u{3000}丙\u{3000}https://y.example/", [])['rows'][0]['title']);
+// 全形括號是網址的結束符號（review 修正），半形括號仍屬網址
+$pr = Editor::parseLinks("教育部（https://www.edu.tw）\nhttps://g.example（官網）\nhttps://h.example/a_(b)", [])['rows'];
+check('全形括號：名稱（網址）', ['https://www.edu.tw', '教育部', 'ok'], [$pr[0]['url'], $pr[0]['title'], $pr[0]['status']]);
+check('全形括號：網址（說明）', ['https://g.example', '官網', 'ok'], [$pr[1]['url'], $pr[1]['title'], $pr[1]['status']]);
+check('半形括號留在網址裡', ['https://h.example/a_(b)', '', 'ok'], [$pr[2]['url'], $pr[2]['title'], $pr[2]['status']]);
 check('title 既有網址重複', ['duplicate_existing'], $statuses(Editor::parseLinks('名 https://x.example/', ['https://x.example/'])));
 check('title invalid 記入已出現（整行）', ['invalid', 'invalid'], $statuses(Editor::parseLinks("a b\na b", [])));
 check('title invalid 的 title 為空', '', Editor::parseLinks('甲 乙', [])['rows'][0]['title']);

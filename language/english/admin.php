@@ -208,7 +208,7 @@ define('_AM_NKFISH_TAB_EDITOR_MOVE_DOWN', 'Move down');
 define('_AM_NKFISH_TAB_EDITOR_THUMB_ALT', 'Thumbnail preview');
 define('_AM_NKFISH_TAB_EDITOR_PREVIEW_HINT', 'Changes to style, color, title, recommender, or description show in the preview right away; press Save to write them.');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_OPEN', 'Paste URLs in bulk');
-define('_AM_NKFISH_TAB_EDITOR_BATCH_LABEL', 'One entry per line: separate the name and the URL with a space or Tab (the name is optional); put a space after the URL, not a comma right behind it');
+define('_AM_NKFISH_TAB_EDITOR_BATCH_LABEL', 'One entry per line: separate the name and the URL with a space or Tab (the name is optional); put a space after the URL, not a comma right behind it, and do not wrap the URL in half-width brackets (full-width brackets are fine)');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_PLACEHOLDER', 'Ministry of Education https://www.edu.tw');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_COLOR_RANDOM', 'Random');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_TITLE_LONG', 'Name too long (over 200 characters)');

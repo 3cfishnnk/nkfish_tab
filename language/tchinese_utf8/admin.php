@@ -210,7 +210,7 @@ define('_AM_NKFISH_TAB_EDITOR_MOVE_DOWN', '下移');
 define('_AM_NKFISH_TAB_EDITOR_THUMB_ALT', '縮圖預覽');
 define('_AM_NKFISH_TAB_EDITOR_PREVIEW_HINT', '修改樣式、顏色、名稱、推薦人或說明時，預覽會即時更新，按「儲存」才會寫入。');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_OPEN', '批次貼上網址');
-define('_AM_NKFISH_TAB_EDITOR_BATCH_LABEL', '每行一筆：名稱和網址用空白或 Tab 隔開（名稱可省略），網址後面要接空白，不要直接接半形逗號');
+define('_AM_NKFISH_TAB_EDITOR_BATCH_LABEL', '每行一筆：名稱和網址用空白或 Tab 隔開（名稱可省略），網址後面要接空白，不要直接接半形逗號，網址前後也不要加半形括號（全形括號可以）');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_PLACEHOLDER', "教育部全球資訊網 https://www.edu.tw");
 define('_AM_NKFISH_TAB_EDITOR_BATCH_COLOR_RANDOM', '隨機');
 define('_AM_NKFISH_TAB_EDITOR_BATCH_TITLE_LONG', '名稱太長（超過 200 字）');
