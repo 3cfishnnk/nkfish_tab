@@ -195,6 +195,8 @@ a.ntb-bt:focus-visible, a.ntb-tile:focus-visible, a.ntb-card-link:focus-visible 
 .ntb-card-link::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 8px; }
 .ntb-card-rec { margin-top: 2px; font-size: .9rem; }
 .ntb-card .ntb-file-meta { display: block; margin: 4px 0 0; }
+.ntb-card .ntb-item-desc { font-size: .8rem; }
+.ntb-card:not([class*="ntb-c-"]) .ntb-item-desc { color: #6c757d; }
 .ntb-card-image_card .ntb-thumb { flex: 0 0 100px; width: 100px; height: 76px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #dee2e6; border-radius: 4px; overflow: hidden; color: #495057; }
 .ntb-card-image_card .ntb-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .ntb-card-image_card .ntb-icon { width: 40px; height: 40px; }
@@ -213,6 +215,11 @@ a.ntb-tile:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: curre
 .ntb-c-teal { color: #134e4a; background-color: #ccfbf1; }
 .ntb-c-gray { color: #212529; background-color: #e9ecef; }
 [class*="ntb-c-"] .ntb-item-link, [class*="ntb-c-"] .ntb-item-desc, [class*="ntb-c-"] .ntb-file-meta, [class*="ntb-c-"] .ntb-thumb { color: inherit; }
+
+/* ===== 通關密碼表單（專區與頁籤共用）：整個置中，輸入框寬度適中；窄螢幕 100% ===== */
+.ntb-pass-form, .ntb-tab-pass-form { max-width: 24rem; margin: 16px auto; text-align: center; }
+.ntb-pass-form input.form-control, .ntb-tab-pass-form input.form-control { width: 100%; max-width: 16rem; margin-left: auto; margin-right: auto; text-align: center; }
+.ntb-pass-form .ntb-btn { margin-left: auto; margin-right: auto; }
 
 /* ===== 獨立專區頁（page.php，無佈景）：補上沒有佈景 Bootstrap 時樣板用到的基本樣式，只作用在 .ntb-standalone 底下 ===== */
 body.ntb-standalone {

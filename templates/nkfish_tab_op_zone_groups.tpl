@@ -38,7 +38,6 @@
                                     <div class="ntb-card-title"><{if $i.is_link}><a class="ntb-item-link ntb-card-link" href="<{$i.href|escape}>"<{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a><{else}><span class="ntb-item-link"><{$i.title|escape}></span><{/if}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></div>
                                     <{if $i.recommender}><div class="ntb-card-rec"><{$smarty.const._MD_NKFISH_TAB_RECOMMENDER}><{$i.recommender|escape}></div><{/if}>
                                     <{if $i.description}><div class="ntb-item-desc"><{$i.description|escape|nl2br}></div><{/if}>
-                                    <{if $i.type == 'file'}><div class="ntb-file-meta"><{$i.orig_name|escape}>（<{$i.size_label|escape}>）</div><{/if}>
                                 </div>
                             </div>
                         <{/if}>

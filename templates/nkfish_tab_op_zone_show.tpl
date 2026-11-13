@@ -4,7 +4,6 @@
 <div class="ntb-zone-head">
     <h2 class="ntb-zone-h"><{$zone.title|escape}><{if $zone.has_pass}> <span class="ntb-lock"><span aria-hidden="true">&#128274;</span> <{$smarty.const._MD_NKFISH_TAB_NEED_PASS}></span><{/if}></h2>
     <{if $zone.description}><p class="ntb-muted"><{$zone.description|escape|nl2br}></p><{/if}>
-    <{if !$standalone|default:0}><a href="index.php" class="ntb-btn ntb-btn-secondary"><{$smarty.const._MD_NKFISH_TAB_BACK_TO_LIST}></a><{/if}>
 </div>
 
 <{if $can_view}>
