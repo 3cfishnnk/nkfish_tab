@@ -40,17 +40,23 @@ final class Tab
     }
 
     /**
-     * 有帶 html_content 時過濾；回傳 [ok, 過濾後內容或 null（沒帶鍵）, 錯誤碼陣列]
+     * 有帶 html_content 時過濾；回傳 [ok, 過濾後內容或 null（沒帶鍵或不更新）, 錯誤碼陣列]
+     * 過濾元件載入不了時：存成 html 類型才失敗；存成 items 類型時照常存檔、不更新 html_content（保留原內容）。
      *
+     * @param string $type 存檔後的內容類型
      * @return array{0:bool,1:?string,2:array}
      */
-    private static function cleanHtml(array $in): array
+    private static function cleanHtml(array $in, string $type): array
     {
         if (!array_key_exists('html_content', $in)) {
             return [true, null, []];
         }
         $c = Html::clean((string) $in['html_content']);
         if (!$c['ok']) {
+            if ('html_filter_unavailable' === $c['error'] && 'html' !== $type) {
+                return [true, null, []];
+            }
+
             return [false, null, [$c['error']]];
         }
 
@@ -110,7 +116,7 @@ final class Tab
         if ($errors) {
             return ['ok' => false, 'errors' => $errors, 'id' => 0];
         }
-        [$okHtml, $html, $htmlErr] = self::cleanHtml($in);
+        [$okHtml, $html, $htmlErr] = self::cleanHtml($in, (string) ($in['content_type'] ?? 'items'));
         if (!$okHtml) {
             return ['ok' => false, 'errors' => $htmlErr, 'id' => 0];
         }
@@ -151,7 +157,7 @@ final class Tab
         if ($errors) {
             return ['ok' => false, 'errors' => $errors, 'id' => (int) $id];
         }
-        [$okHtml, $html, $htmlErr] = self::cleanHtml($in);
+        [$okHtml, $html, $htmlErr] = self::cleanHtml($in, (string) ($in['content_type'] ?? ($cur['content_type'] ?? 'items')));
         if (!$okHtml) {
             return ['ok' => false, 'errors' => $htmlErr, 'id' => (int) $id];
         }

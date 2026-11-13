@@ -10,6 +10,9 @@ final class Html
     /** 僅供測試：非 null 時取代預設的 autoload 搜尋清單（檔案路徑陣列） */
     public static $autoloadPaths = null;
 
+    /** 僅供測試：true 時視為載入不了 HTMLPurifier（同一行程中類別一旦載入就無法卸載） */
+    public static $forceUnavailable = false;
+
     /** @return string[] */
     private static function candidates(): array
     {
@@ -36,6 +39,13 @@ final class Html
     /** @return array{ok:bool,html:string,error:string} */
     public static function clean(string $html): array
     {
+        // 空內容不需要過濾元件：找不到 HTMLPurifier 的網站仍可存沒有 HTML 內容的頁籤
+        if (trim($html) === '') {
+            return ['ok' => true, 'html' => '', 'error' => ''];
+        }
+        if (self::$forceUnavailable) {
+            return ['ok' => false, 'html' => '', 'error' => 'html_filter_unavailable'];
+        }
         if (!class_exists('HTMLPurifier')) {
             foreach (self::candidates() as $file) {
                 if (is_file($file)) {
@@ -48,9 +58,6 @@ final class Html
         }
         if (!class_exists('HTMLPurifier')) {
             return ['ok' => false, 'html' => '', 'error' => 'html_filter_unavailable'];
-        }
-        if (trim($html) === '') {
-            return ['ok' => true, 'html' => '', 'error' => ''];
         }
         $config = \HTMLPurifier_Config::createDefault();
         $config->set('HTML.Doctype', 'XHTML 1.0 Transitional');

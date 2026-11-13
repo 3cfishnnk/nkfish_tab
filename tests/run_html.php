@@ -53,15 +53,30 @@ check('td text', true, strpos($o, '甲') !== false);
 
 check('iframe', false, stripos(out('<iframe src="https://a.example/"></iframe>'), 'iframe') !== false);
 
+// 規格列出要移除的其他元素（verify S1）
+check('style removed', false, stripos(out('<style>p{color:red}</style><p>a</p>'), 'style') !== false);
+check('style keeps p', '<p>a</p>', out('<style>p{color:red}</style><p>a</p>'));
+check('object removed', false, stripos(out('<object data="https://a.example/x.swf"></object><p>a</p>'), 'object') !== false);
+check('embed removed', false, stripos(out('<embed src="https://a.example/x.swf"><p>a</p>'), 'embed') !== false);
+check('form removed', false, stripos(out('<form action="https://a.example/"><input name="q"></form><p>a</p>'), '<form') !== false);
+
 check('full', '<p>說明</p><a>連結</a>', out('<p onclick="x()">說明</p><script>alert(1)</script><a href="javascript:alert(1)">連結</a>'));
 
 // 沒有可載入的 autoload：子行程（全新 PHP 行程，HTMLPurifier 尚未載入）
 $tmp = tempnam(sys_get_temp_dir(), 'nkh') . '.php';
 file_put_contents($tmp, '<?php define("XOOPS_PATH", "C:/nonexistent"); require ' . var_export(__DIR__ . '/../class/Html.php', true)
-    . '; echo json_encode(XoopsModules\Nkfish_tab\Html::clean("<p>a</p>"));');
+    . '; echo json_encode([XoopsModules\Nkfish_tab\Html::clean("<p>a</p>"), XoopsModules\Nkfish_tab\Html::clean(""), XoopsModules\Nkfish_tab\Html::clean("  ")]);');
 $sub = json_decode((string) shell_exec('"' . PHP_BINARY . '" -n "' . $tmp . '"'), true);
 @unlink($tmp);
-check('unavailable', ['ok' => false, 'html' => '', 'error' => 'html_filter_unavailable'], $sub);
+check('unavailable', ['ok' => false, 'html' => '', 'error' => 'html_filter_unavailable'], $sub[0] ?? null);
+// verify W1：空內容不需要過濾元件
+check('unavailable but empty -> ok', ['ok' => true, 'html' => '', 'error' => ''], $sub[1] ?? null);
+check('unavailable but blank -> ok', ['ok' => true, 'html' => '', 'error' => ''], $sub[2] ?? null);
+// 測試掛鉤 forceUnavailable
+Html::$forceUnavailable = true;
+check('forceUnavailable', 'html_filter_unavailable', Html::clean('<p>a</p>')['error']);
+check('forceUnavailable empty ok', true, Html::clean('')['ok']);
+Html::$forceUnavailable = false;
 
 echo "pass=$pass fail=$fail\n";
 exit($fail ? 1 : 0);
