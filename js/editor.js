@@ -101,14 +101,20 @@
       uploadLimit: parseInt(root.getAttribute('data-upload-limit'), 10) || 0
     };
 
-    // 失敗提示：伺服器訊息優先；沒有訊息時才用錯誤碼對應的 data-msg-err-*（含 %s 者略過），再沒有用通用訊息
-    editor.errMessage = function (res, fallback) {
-      if (res && res.message) { return res.message; }
+    // 失敗提示（依語系顯示）：先用錯誤碼對應的 data-msg-err-*（隨目前語系輸出）；沒有對應屬性才用伺服器訊息 res.message；
+    // 兩者都沒有用 fallback／通用訊息。%s 以 data-upload-limit 換算的大小填入（file_size）；上限未知時略過該屬性。
+    // scope 選填：同一個錯誤碼在不同對象有不同文字（title_required 對頁籤與項目），先找 data-msg-err-<scope>-<碼>
+    editor.errMessage = function (res, fallback, scope) {
       var errs = res && res.errors;
       if (errs && errs.length) {
-        var t = root.getAttribute('data-msg-err-' + String(errs[0]).replace(/_/g, '-')) || '';
-        if (t && t.indexOf('%s') < 0) { return t; }
+        var key = String(errs[0]).replace(/_/g, '-');
+        var t = (scope && root.getAttribute('data-msg-err-' + scope + '-' + key)) || root.getAttribute('data-msg-err-' + key) || '';
+        if (t) {
+          if (t.indexOf('%s') < 0) { return t; }
+          if (editor.uploadLimit > 0) { return t.replace(/%s/g, fmtSize(editor.uploadLimit)); }
+        }
       }
+      if (res && res.message) { return res.message; }
       return fallback || msg.error;
     };
 
@@ -395,7 +401,7 @@
       var wasEmpty = tabList && qsa(tabList, '.ntbe-tab').length === 0;
       return editor.request({ op: 'tab_add', zone_id: editor.state.zoneId, title: title }).then(function (res) {
         if (!res || res.ok !== true || !res.data || !res.data.tab) {
-          editor.notify('error', editor.errMessage(res));
+          editor.notify('error', editor.errMessage(res, '', 'tab'));
           return res;
         }
         editor.addTabRow(res.data.tab);

@@ -388,6 +388,25 @@ check('title collapse ws', 'a b c', Thumb::pageTitle("<title>\n  a \t b\r\n c  <
 check('title truncate 200', str_repeat('字', 200), Thumb::pageTitle('<title>' . str_repeat('字', 250) . '</title>'));
 check('title exactly 200 kept', str_repeat('a', 200), Thumb::pageTitle('<title>' . str_repeat('a', 200) . '</title>'));
 
+// 非 UTF-8 網頁：只依宣告的編碼轉換；沒宣告或宣告不支援回空字串
+if (function_exists('mb_convert_encoding')) {
+    $enc = static function (string $s, string $to): string {
+        return (string) mb_convert_encoding($s, $to, 'UTF-8');
+    };
+    check('title windows-1252 declared', 'Café', Thumb::pageTitle('<meta charset="windows-1252"><title>' . $enc('Café', 'Windows-1252') . '</title>'));
+    check('title iso-8859-1 http-equiv', 'Café', Thumb::pageTitle('<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1"><title>' . $enc('Café', 'Windows-1252') . '</title>'));
+    check('title gbk declared', '简体中文标题', Thumb::pageTitle('<meta charset="gbk"><title>' . $enc('简体中文标题', 'CP936') . '</title>'));
+    check('title gb2312 declared', '简体中文标题', Thumb::pageTitle('<meta charset=gb2312><title>' . $enc('简体中文标题', 'CP936') . '</title>'));
+    check('title big5 declared', '繁體中文標題', Thumb::pageTitle('<meta charset="big5"><title>' . $enc('繁體中文標題', 'BIG5') . '</title>'));
+    check('title big5 http-equiv og', '繁體標題', Thumb::pageTitle('<meta http-equiv="Content-Type" content="text/html; charset=big5"><meta property="og:title" content="' . $enc('繁體標題', 'BIG5') . '">'));
+    check('title shift_jis declared', '日本語', Thumb::pageTitle('<meta charset="shift_jis"><title>' . $enc('日本語', 'SJIS') . '</title>'));
+    check('title euc-kr declared', '한국어', Thumb::pageTitle('<meta charset="euc-kr"><title>' . $enc('한국어', 'UHC') . '</title>'));
+    check('title non-utf8 no declaration', '', Thumb::pageTitle('<title>' . $enc('繁體中文標題', 'BIG5') . '</title>'));
+    check('title non-utf8 unknown charset', '', Thumb::pageTitle('<meta charset="x-no-such-charset"><title>' . $enc('繁體中文標題', 'BIG5') . '</title>'));
+    check('title non-utf8 utf-8 declared but invalid', '', Thumb::pageTitle('<meta charset="utf-8"><title>' . $enc('繁體中文標題', 'BIG5') . '</title>'));
+    check('title utf8 content ignores wrong declaration', '繁體標題', Thumb::pageTitle('<meta charset="big5"><title>繁體標題</title>'));
+}
+
 // capture 回傳 title（注入抓取器）
 $table = [
     'example.org/t' => ['status' => 200, 'body' => $html('<title>首頁 &amp; 公告</title><meta property="og:image" content="/i.png">')],

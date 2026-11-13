@@ -1,5 +1,6 @@
 <?php
 // 後台共用函式（main.php、tab.php、item.php、ajax.php 共用）
+use Xmf\FilterInput;
 use Xmf\Request;
 use XoopsModules\Nkfish_tab\Editor;
 use XoopsModules\Nkfish_tab\EditorApi;
@@ -94,7 +95,7 @@ function nkfish_tab_ajax_admin(string $method, array $input, array $files, array
 /**
  * 以 Xmf\Request 從 POST 本文取出 EditorApi::handle 需要的欄位（只收 POST；沒送的欄位不放入，
  * 讓 item_save／preview 草稿保留「未給的欄位沿用原值」）。取值方式比照 admin/item.php 的表單。
- * draft[...] 只用於預覽（不寫入），保留原字串、只留允許的欄位，交給 Item::validate 檢查。
+ * draft[...] 只用於預覽（不寫入），過濾方式見 nkfish_tab_ajax_clean_draft，交給 Item::validate 檢查。
  */
 function nkfish_tab_ajax_input(): array
 {
@@ -121,17 +122,41 @@ function nkfish_tab_ajax_input(): array
         $in['ids'] = array_values(Request::getArray('ids', [], 'POST'));
     }
     if (Request::hasVar('draft', 'POST')) {
-        $raw = Request::getVar('draft', [], 'POST', 'array', Request::MASK_ALLOW_RAW);
-        $draft = [];
-        foreach (array_merge(['item_id'], EditorApi::ITEM_FIELDS) as $k) {
-            if (is_array($raw) && isset($raw[$k]) && is_scalar($raw[$k])) {
-                $draft[$k] = (string) $raw[$k];
-            }
-        }
-        $in['draft'] = $draft;
+        $in['draft'] = nkfish_tab_ajax_clean_draft(Request::getVar('draft', [], 'POST', 'array', Request::MASK_ALLOW_RAW));
     }
 
     return $in;
+}
+
+/**
+ * 預覽草稿（draft[...]）的欄位過濾，與儲存時 nkfish_tab_ajax_input 的取值完全一致，讓預覽與儲存後的畫面相同：
+ * 文字欄位（type、title、url、display_style、color、recommender）trim 後以 FilterInput::clean(…, 'string') 濾掉 HTML 標籤
+ * （即 Request::getString 的做法）；description 只 trim、保留原樣（即 Request::getText）；
+ * item_id、new_window、enabled 取整數（即 Request::getInt，仍以字串放入）。只留允許的欄位，沒給的欄位不放入。
+ *
+ * @param mixed $raw 未過濾的 draft 陣列（非陣列視為空）
+ */
+function nkfish_tab_ajax_clean_draft($raw): array
+{
+    $draft = [];
+    if (!is_array($raw)) {
+        return $draft;
+    }
+    foreach (array_merge(['item_id'], EditorApi::ITEM_FIELDS) as $k) {
+        if (!isset($raw[$k]) || !is_scalar($raw[$k])) {
+            continue;
+        }
+        $v = trim((string) $raw[$k]);
+        if (in_array($k, ['item_id', 'new_window', 'enabled'], true)) {
+            $draft[$k] = (string) (int) FilterInput::clean($v, 'int');
+        } elseif ($k === 'description') {
+            $draft[$k] = $v;
+        } else {
+            $draft[$k] = (string) FilterInput::clean($v, 'string');
+        }
+    }
+
+    return $draft;
 }
 
 /**

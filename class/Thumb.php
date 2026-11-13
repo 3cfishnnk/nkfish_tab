@@ -182,10 +182,20 @@ final class Thumb
             return '';
         }
         if (function_exists('mb_check_encoding') && !mb_check_encoding($raw, 'UTF-8')) {
-            $raw = function_exists('mb_convert_encoding') ? (string) @mb_convert_encoding($raw, 'UTF-8', 'BIG5') : '';
-            if (!mb_check_encoding($raw, 'UTF-8')) {
+            // 非 UTF-8：只依網頁自己宣告的編碼轉換；沒宣告或不支援就回空字串（呼叫端改用主機名稱）
+            $enc = self::mbEncodingName(self::declaredCharset($html));
+            if ($enc === '' || !function_exists('mb_convert_encoding')) {
                 return '';
             }
+            try {
+                $conv = @mb_convert_encoding($raw, 'UTF-8', $enc);
+            } catch (\Throwable $e) {
+                return '';
+            }
+            if (!is_string($conv) || $conv === '' || !mb_check_encoding($conv, 'UTF-8')) {
+                return '';
+            }
+            $raw = $conv;
         }
         $t = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $t = trim((string) preg_replace('/\s+/u', ' ', $t));
@@ -196,6 +206,46 @@ final class Thumb
             return mb_substr($t, 0, self::MAX_TITLE, 'UTF-8');
         }
         return implode('', array_slice(preg_split('//u', $t, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TITLE));
+    }
+
+    /** 讀網頁宣告的編碼（小寫）：<meta charset="..."> 或 <meta http-equiv="Content-Type" content="...; charset=...">；沒有回空字串 */
+    private static function declaredCharset(string $html): string
+    {
+        if (!preg_match_all('/<meta\b[^>]*>/i', $html, $tags)) {
+            return '';
+        }
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/\bcharset\s*=\s*["\']?\s*([-a-zA-Z0-9_:.]+)/i', $tag, $m)) {
+                return strtolower($m[1]);
+            }
+        }
+        return '';
+    }
+
+    /** 把宣告的編碼名稱對應成 mbstring 認得的名稱；UTF-8 宣告（內容卻不是合法 UTF-8）、不支援的名稱回空字串 */
+    private static function mbEncodingName(string $charset): string
+    {
+        $charset = strtolower(trim($charset));
+        if ($charset === '' || in_array($charset, ['utf-8', 'utf8'], true) || !function_exists('mb_list_encodings')) {
+            return '';
+        }
+        $map = [
+            'big5' => 'CP950', 'big5-hkscs' => 'BIG5-HKSCS', 'x-x-big5' => 'CP950', 'cn-big5' => 'CP950',
+            'gbk' => 'CP936', 'gb2312' => 'CP936', 'x-gbk' => 'CP936', 'gb18030' => 'GB18030',
+            'windows-1252' => 'Windows-1252', 'iso-8859-1' => 'Windows-1252', 'latin1' => 'Windows-1252', 'us-ascii' => 'Windows-1252',
+            'shift_jis' => 'SJIS', 'shift-jis' => 'SJIS', 'x-sjis' => 'SJIS', 'sjis' => 'SJIS', 'windows-31j' => 'CP932',
+            'euc-kr' => 'UHC', 'euc-jp' => 'EUC-JP',
+        ];
+        $name = $map[$charset] ?? $charset;
+        foreach (mb_list_encodings() as $e) {
+            $names = array_merge([$e], function_exists('mb_encoding_aliases') ? (array) @mb_encoding_aliases($e) : []);
+            foreach ($names as $n) {
+                if (strcasecmp((string) $n, $name) === 0) {
+                    return $e;
+                }
+            }
+        }
+        return '';
     }
 
     /** 以實際內容判斷圖片格式；只收 JPEG/PNG/GIF/WebP/ICO */
