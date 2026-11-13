@@ -198,6 +198,9 @@ check('thumbPlan 勾移除且有縮圖 clear', 'clear', Item::thumbPlan($tl('car
 check('thumbPlan 檔案項目切到 image_card none', 'none', Item::thumbPlan(['type' => 'file', 'url' => '', 'display_style' => 'card', 'thumb_name' => '', 'thumb_source' => ''], $ti('image_card', '', 'file'), false, false, false));
 check('thumbPlan 勾重新擷取仍 capture', 'capture', Item::thumbPlan($tl('image_card'), $ti('image_card'), false, true, false));
 check('thumbPlan 網址變更仍 capture', 'capture', Item::thumbPlan($tl('card'), $ti('card', 'https://b.example/'), false, false, false));
+check('thumbPlan text→tile 無縮圖 capture', 'capture', Item::thumbPlan($tl('text'), $ti('tile'), false, false, false));
+check('thumbPlan tile→image_card 無縮圖 none', 'none', Item::thumbPlan($tl('tile'), $ti('image_card'), false, false, false));
+check('thumbPlan image_card→card 無縮圖 none', 'none', Item::thumbPlan($tl('image_card'), $ti('card'), false, false, false));
 
 echo "pass=$pass fail=$fail\n";
 exit($fail ? 1 : 0);

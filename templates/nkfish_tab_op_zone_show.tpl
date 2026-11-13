@@ -1,4 +1,3 @@
-<{* 類型圖示（內嵌 SVG，裝飾用故 aria-hidden）：link／pdf／word／excel／ppt／image／archive／其他 *}>
 
 <{* 專區頁。變數：zone（zone_id, title, description, has_pass）、can_view、tabs（tab_id, title, locked, error, token_html, items[]）、active_tab（網址指定且有效的 tab_id，0 = 未指定）、standalone（1 = 獨立頁面：不顯示回列表按鈕、密碼表單 return_to=page） *}>
 <div class="ntb-zone-head">

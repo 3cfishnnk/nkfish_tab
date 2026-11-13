@@ -95,8 +95,7 @@ final class EditorApi
     }
 
     /**
-     * 預覽 HTML。ctx['renderer'] 有給就用它（3.1 拆出 nkfish_tab_op_zone_groups.tpl 後，
-     * 由 ajax.php 傳入以 Smarty 渲染該樣板的函式）；沒給時用本類別內建的暫代渲染（fallbackRender）。
+     * 預覽 HTML。ctx['renderer'] 有給就用它（由 ajax.php 傳入以 Smarty 渲染 nkfish_tab_op_zone_groups.tpl 的函式）；沒給時用 fallbackRender（CLI 測試專用）。
      */
     public static function render(array $view, bool $editor, array $ctx): string
     {
@@ -108,7 +107,7 @@ final class EditorApi
     }
 
     /**
-     * 暫代渲染：輸出與前臺相同 class 名稱的精簡 markup（3.1 之後由樣板取代，這裡只為讓 2.1 可測）。
+     * CLI 測試專用：未注入 renderer 時的簡化輸出，正式環境由 ajax.php 注入樣板渲染。
      * 項目外框加 data-item-id，停用項目加 data-ntbe-off 屬性（3.1 樣板版改用 ntbe-off class）。
      */
     public static function fallbackRender(array $view, bool $editor): string
