@@ -1,3 +1,10 @@
+Categorized Links 1.3.0 (released 2026/11/13)
+=============================================
+1. Each zone can now choose its own "Tab bar style": Folder (the default, the original look), Underline, Top line or Top line with fade
+2. Each zone can now choose its own "Tab bar color": Blue, Indigo, Purple, Magenta, Red, Orange, Green, Teal or Slate; all are saturated colors whose text stays easy to read on a white background; the selected tab text and its line use the chosen color; by default no color is set
+3. The settings are in the add and edit forms of the admin "Zone management"; a color swatch next to the color list helps you check your choice
+4. After upgrading, existing zones look exactly the same (the default is the Folder style with no color); press "Update" in the module manager to refresh the templates and tables
+
 Categorized Links 1.2.0 (released 2026/11/13)
 =============================================
 1. New "Visual editor" page (admin menu "Visual editor", also reachable from the zone workspace): pick a tab on the left and see the same layout as the front end in the middle; click an item to edit it in a panel that slides in from the right, and the preview follows as you change the style, color or title

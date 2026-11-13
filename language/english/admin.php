@@ -143,6 +143,7 @@ define('_AM_NKFISH_TAB_ZONE_STANDALONE', 'Show as a standalone page');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', 'When checked, the front zone list links to a standalone page without the site theme (no header, menu or blocks). When unchecked it links to the normal zone page; the standalone page address always works.');
 define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', 'Tab bar style');
 define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', 'Tab bar color');
+define('_AM_NKFISH_TAB_ZONE_TAB_HELP', 'Sets how the tab bar of this zone looks on the front end. The style defaults to Folder (the original look) and no color is set by default; when a color is chosen, the selected tab text and its line use that color.');
 define('_AM_NKFISH_TAB_TABSTYLE_FOLDER', 'Folder');
 define('_AM_NKFISH_TAB_TABSTYLE_UNDERLINE', 'Underline');
 define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE', 'Top line');

@@ -54,6 +54,7 @@
             </select>
             <span id="zone_tab_color_swatch" class="ntb-swatch<{if $zone.tab_color}> ntb-tabcolor-<{$zone.tab_color|escape}><{/if}>" aria-hidden="true"></span>
         </div>
+        <div class="form-text" id="zone_tab_help"><{$smarty.const._AM_NKFISH_TAB_ZONE_TAB_HELP}></div>
     </div>
     <div class="mb-3">
         <label class="form-label" for="zone_pass"><{$smarty.const._AM_NKFISH_TAB_ZONE_PASS}></label>

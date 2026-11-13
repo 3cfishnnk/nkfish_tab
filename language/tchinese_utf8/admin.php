@@ -145,6 +145,7 @@ define('_AM_NKFISH_TAB_ZONE_STANDALONE', '以獨立頁面顯示');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', '勾選後，前臺專區列表會連到不含網站佈景（沒有頁首選單與區塊）的獨立頁面。不勾選時列表連到一般專區頁；獨立頁面網址隨時都可使用。');
 define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', '頁籤樣式');
 define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', '頁籤顏色');
+define('_AM_NKFISH_TAB_ZONE_TAB_HELP', '決定前臺這個專區頁籤列的外觀。樣式預設是「資料夾」（就是原本的樣子），顏色預設為不指定；選了顏色後，被選中的頁籤文字與色線都會用這個顏色。');
 define('_AM_NKFISH_TAB_TABSTYLE_FOLDER', '資料夾');
 define('_AM_NKFISH_TAB_TABSTYLE_UNDERLINE', '底線');
 define('_AM_NKFISH_TAB_TABSTYLE_TOPLINE', '頂線');
