@@ -18,6 +18,11 @@
 .ntbe-preview .ntb-item-off, .ntbe-off .ntb-item { opacity: .55; }
 .ntbe-preview .ntbe-off { opacity: .5; }
 .ntbe.is-busy .ntbe-main { cursor: progress; }
+/* 拖曳把手（3.4）：只有把手可拖曳；拖曳中的占位項目淡化 */
+.ntbe-handle { display: inline-block; flex: 0 0 auto; padding: .45rem .5rem; color: #475569; cursor: grab; line-height: 1; }
+.ntbe-handle:active { cursor: grabbing; }
+.ntbe-preview .ntbe-handle { padding: 0 .4rem 0 0; }
+.ntbe-ghost { opacity: .4; }
 
 /* 按鈕 */
 .ntbe-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem 1rem; font-size: .875rem; font-weight: 500; line-height: 1.25; border-radius: 6px; border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: all .15s ease; }

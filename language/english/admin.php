@@ -174,3 +174,5 @@ define('_AM_NKFISH_TAB_EDITOR_DELETE_TITLE', 'Delete "%s"?');
 define('_AM_NKFISH_TAB_EDITOR_DELETE_BODY', 'Deleted items cannot be restored.');
 define('_AM_NKFISH_TAB_EDITOR_DELETE_OK', 'Delete');
 define('_AM_NKFISH_TAB_EDITOR_DELETED', 'Item deleted');
+define('_AM_NKFISH_TAB_EDITOR_ORDER_SAVED', 'Order saved');
+define('_AM_NKFISH_TAB_EDITOR_DRAG_HANDLE', 'Drag to reorder');

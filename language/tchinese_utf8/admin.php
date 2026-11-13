@@ -176,3 +176,5 @@ define('_AM_NKFISH_TAB_EDITOR_DELETE_TITLE', '刪除「%s」？');
 define('_AM_NKFISH_TAB_EDITOR_DELETE_BODY', '刪除後無法復原。');
 define('_AM_NKFISH_TAB_EDITOR_DELETE_OK', '刪除');
 define('_AM_NKFISH_TAB_EDITOR_DELETED', '已刪除項目');
+define('_AM_NKFISH_TAB_EDITOR_ORDER_SAVED', '排序已儲存');
+define('_AM_NKFISH_TAB_EDITOR_DRAG_HANDLE', '拖曳以調整順序');

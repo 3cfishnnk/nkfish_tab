@@ -26,6 +26,12 @@
  *   ask(o)                 頁內對話框，o：{title, message, okText, cancelText, danger}；回 Promise<boolean>
  *   deleteItem(id, title?) 刪除項目（先問再送 item_delete）；回 Promise<boolean>
  *   state                  { zoneId, tabId }
+ * 3.4 拖曳排序（由內建擴充 sortModule 掛上）：
+ *   snapshotOrder(kind, container)         拖曳前記下順序：回 { ids, entries }（entries 為每個元素與其原父層）
+ *   saveOrder(kind, container, snapshot)   依 container 目前 DOM 順序送出；kind 為 'tab'（container=頁籤列 ul）或
+ *                                          'item'（container=預覽區）。順序沒變不送請求（resolve null）；失敗或收不到回應時
+ *                                          還原成 snapshot 的順序並提示；成功提示「排序已儲存」。回 Promise<boolean>
+ *   bindSortable()                         （重新）綁定拖曳；window.Sortable 不存在時不綁，其餘功能照常
  * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
  *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
  */
@@ -77,7 +83,9 @@
       deleteTitle: root.getAttribute('data-msg-delete-title') || 'Delete "%s"?',
       deleteBody: root.getAttribute('data-msg-delete-body') || 'This cannot be undone.',
       deleteOk: root.getAttribute('data-msg-delete-ok') || 'Delete',
-      deleted: root.getAttribute('data-msg-deleted') || 'Deleted'
+      deleted: root.getAttribute('data-msg-deleted') || 'Deleted',
+      orderSaved: root.getAttribute('data-msg-order-saved') || 'Order saved',
+      dragHandle: root.getAttribute('data-msg-drag-handle') || 'Drag to reorder'
     };
     var editor = {
       root: root,
@@ -457,6 +465,130 @@
     modules.push(fn);
     instances.forEach(function (ed) { fn(ed); });
   }
+
+  // 3.4 拖曳排序：只以把手（.ntbe-handle）拖曳，放開即送出整串順序，失敗時還原
+  // 範圍：頁籤列為單一清單；預覽的項目依樣式分成多個群組容器（.ntb-items／.ntb-tiles／.ntb-grid），
+  // 群組共用同一個 Sortable group，可跨群組拖曳，送出的是整個頁籤全部項目由上而下（DOM 順序）的 id；
+  // 成功後以回傳的 html 換預覽，由伺服器重新依樣式成組
+  function sortModule(editor) {
+    var root = editor.root;
+    var doc = root.ownerDocument;
+    var tabList = qs(root, '#ntbe-tablist');
+    var previewArea = qs(root, '#ntbe-preview-area');
+    var label = root.getAttribute('data-msg-drag-handle') || 'Drag to reorder';
+    var savedMsg = root.getAttribute('data-msg-order-saved') || 'Order saved';
+    var errMsg = root.getAttribute('data-msg-error') || 'Error';
+    var sorters = [];
+    var tabSorter = null;
+
+    function idAttr(kind) { return kind === 'tab' ? 'data-tab-id' : 'data-item-id'; }
+    function elementsOf(kind, container) {
+      return kind === 'tab' ? qsa(container, '.ntbe-tab') : qsa(container, '[data-item-id]');
+    }
+    function idsOf(kind, container) {
+      return elementsOf(kind, container).map(function (el) { return parseInt(el.getAttribute(idAttr(kind)), 10) || 0; });
+    }
+
+    editor.snapshotOrder = function (kind, container) {
+      var els = elementsOf(kind, container);
+      return {
+        ids: idsOf(kind, container),
+        entries: els.map(function (el) { return { el: el, parent: el.parentNode }; })
+      };
+    };
+
+    function restore(snapshot) {
+      // 依原本的整體順序逐一接回原父層：每個父層內的順序即還原為拖曳前
+      snapshot.entries.forEach(function (e) { e.parent.appendChild(e.el); });
+    }
+
+    function same(a, b) {
+      if (a.length !== b.length) { return false; }
+      for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) { return false; } }
+      return true;
+    }
+
+    editor.saveOrder = function (kind, container, snapshot) {
+      if (!container) { return Promise.resolve(false); }
+      snapshot = snapshot || { ids: [], entries: [] };
+      var ids = idsOf(kind, container);
+      if (same(ids, snapshot.ids)) { return Promise.resolve(null); } // 順序沒變
+      var fields = kind === 'tab'
+        ? { op: 'tab_order', zone_id: editor.state.zoneId, 'ids[]': ids }
+        : { op: 'item_order', tab_id: editor.state.tabId, 'ids[]': ids };
+      return editor.request(fields).then(function (res) {
+        if (res && res.ok === true) {
+          if (kind === 'item' && res.data && typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+          editor.notify('success', savedMsg);
+          return true;
+        }
+        restore(snapshot);
+        var errs = res && res.errors;
+        var mismatch = !!(errs && errs.indexOf && errs.indexOf('order_mismatch') >= 0);
+        var fatalErr = !!(errs && errs.indexOf && (errs.indexOf('token') >= 0 || errs.indexOf('no_permission') >= 0));
+        if (!fatalErr) { editor.notify('error', (res && res.message) || errMsg, { refresh: mismatch }); } // token／權限錯誤已由請求佇列提示
+        if (mismatch && kind === 'item' && editor.state.tabId) { editor.selectTab(editor.state.tabId); } // 重載預覽
+        return false;
+      }, function () {
+        restore(snapshot); // 收不到回應：提示已由請求佇列顯示
+        return false;
+      });
+    };
+
+    // 為頁籤列與預覽項目補上拖曳把手（預覽每次換新後重做）
+    function addHandle(el) {
+      if (!el.querySelector || el.querySelector(':scope > .ntbe-handle')) { return; }
+      var h = doc.createElement('span');
+      h.className = 'ntbe-handle';
+      h.setAttribute('role', 'img');
+      h.setAttribute('aria-label', label);
+      h.setAttribute('title', label);
+      h.innerHTML = '<i class="fa fa-bars" aria-hidden="true"></i>';
+      h.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); }); // 點把手不開編輯面板、不導向
+      el.insertBefore(h, el.firstChild);
+    }
+    function ensureHandles() {
+      if (tabList) { qsa(tabList, '.ntbe-tab').forEach(function (li) { addHandle(li); }); }
+      if (previewArea) { qsa(previewArea, '[data-item-id]').forEach(function (el) { addHandle(el); }); }
+    }
+
+    function bindSortable() {
+      ensureHandles();
+      sorters.forEach(function (s) { try { s.destroy(); } catch (ex) { /* 元素已被換掉 */ } });
+      sorters = []; // 只放預覽群組的實例（預覽每次換新都要重綁）；頁籤列的實例在 tabSorter，只建一次
+      var S = global.Sortable;
+      if (!S || typeof S.create !== 'function') { return; }
+      var snap = null;
+      function opts(kind, container, extra) {
+        var o = {
+          handle: '.ntbe-handle',
+          draggable: kind === 'tab' ? '.ntbe-tab' : '[data-item-id]',
+          animation: 150,
+          ghostClass: 'ntbe-ghost',
+          onStart: function () { snap = editor.snapshotOrder(kind, container); },
+          onEnd: function () {
+            var s = snap;
+            snap = null;
+            if (s) { editor.saveOrder(kind, container, s); }
+          }
+        };
+        Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+        return o;
+      }
+      if (tabList && !tabSorter) { tabSorter = S.create(tabList, opts('tab', tabList)); }
+      if (previewArea) {
+        qsa(previewArea, '.ntb-items, .ntb-tiles, .ntb-grid').forEach(function (grp) {
+          sorters.push(S.create(grp, opts('item', previewArea, { group: 'ntbe-items' })));
+        });
+      }
+    }
+    editor.bindSortable = bindSortable;
+
+    root.addEventListener('ntbe:preview-updated', bindSortable);
+    root.addEventListener('ntbe:tab-added', function () { ensureHandles(); });
+    bindSortable();
+  }
+  use(sortModule);
 
   // ---------- 4. 對外物件與自動啟動 ----------
   function init(root, opts) {

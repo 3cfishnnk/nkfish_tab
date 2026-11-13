@@ -76,5 +76,6 @@ $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/font-awesome/css/font
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/xoops_adm4.css');
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/nkfish_tab/css/module.css?v=' . (int) @filemtime(dirname(__DIR__) . '/css/module.css'));
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/nkfish_tab/css/editor.css?v=' . (int) @filemtime(dirname(__DIR__) . '/css/editor.css'));
+$xoTheme->addScript(XOOPS_URL . '/modules/nkfish_tab/js/vendor/Sortable.min.js?v=' . (int) @filemtime(dirname(__DIR__) . '/js/vendor/Sortable.min.js'));
 $xoTheme->addScript(XOOPS_URL . '/modules/nkfish_tab/js/editor.js?v=' . (int) @filemtime(dirname(__DIR__) . '/js/editor.js'));
 require_once __DIR__ . '/footer.php';
