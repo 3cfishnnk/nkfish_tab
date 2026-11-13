@@ -7,7 +7,7 @@
 
 <{if $can_view}>
     <{if $tabs}>
-    <div class="ntb-tabs" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id}>" data-active-tab="<{$active_tab|default:0}>">
+    <div class="ntb-tabs<{if $zone.tab_style|default:'folder' != 'folder'}> ntb-tabstyle-<{$zone.tab_style|escape}><{/if}><{if $zone.tab_color|default:'' != ''}> ntb-tabcolor-<{$zone.tab_color|escape}><{/if}>" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id}>" data-active-tab="<{$active_tab|default:0}>">
         <div class="ntb-tabbar" role="tablist" aria-label="<{$zone.title|escape}>">
             <{foreach from=$tabs item=t}>
                 <button type="button" class="ntb-tab-btn" role="tab" id="ntb-tab-<{$t.tab_id}>" aria-controls="ntb-panel-<{$t.tab_id}>" aria-selected="false" data-tab="<{$t.tab_id}>"><{$t.title|escape}><{if $t.locked}> <span class="ntb-lock" title="<{$smarty.const._MD_NKFISH_TAB_NEED_PASS}>"><span aria-hidden="true">&#128274;</span><span class="ntb-sr-only"><{$smarty.const._MD_NKFISH_TAB_NEED_PASS_SR}></span></span><{/if}></button>

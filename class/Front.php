@@ -12,7 +12,7 @@ final class Front
     /** 啟用的專區，依 sort, zone_id；每筆含 has_pass（不回傳 pass_hash 本身） */
     public static function zones(): array
     {
-        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 ORDER BY `sort`, `zone_id`');
+        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone`, `tab_style`, `tab_color` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 ORDER BY `sort`, `zone_id`');
 
         return array_map([self::class, 'zoneView'], self::orderBySort($rows, 'zone_id'));
     }
@@ -20,7 +20,7 @@ final class Front
     /** 單一專區；不存在或停用回 null */
     public static function zone(int $id): ?array
     {
-        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `zone_id` = ' . (int) $id . ' AND `enabled` = 1');
+        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone`, `tab_style`, `tab_color` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `zone_id` = ' . (int) $id . ' AND `enabled` = 1');
 
         return $rows ? self::zoneView($rows[0]) : null;
     }
@@ -206,6 +206,8 @@ final class Front
             'has_pass' => (string) ($r['pass_hash'] ?? '') !== '',
             'standalone' => !empty($r['standalone']) ? 1 : 0,
             'url' => self::zoneUrl((int) $r['zone_id'], !empty($r['standalone'])),
+            'tab_style' => Rules::validTabStyle((string) ($r['tab_style'] ?? '')) ? (string) $r['tab_style'] : 'folder',
+            'tab_color' => Rules::validTabColor((string) ($r['tab_color'] ?? '')) && (string) ($r['tab_color'] ?? '') !== '' ? (string) $r['tab_color'] : '',
         ];
     }
 
