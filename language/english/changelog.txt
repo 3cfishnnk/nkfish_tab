@@ -9,6 +9,7 @@ Categorized Links 1.2.0 (released 2026/11/13)
 7. This version bundles SortableJS 1.15.7 (MIT license) for dragging; it ships with the module and needs no internet access
 8. The database tables are unchanged, so upgrading from 1.1.0 needs no data change; the old zone workspace and forms still work (press "Update" in the module manager to refresh the templates)
 9. Front-end layout tweaks: descriptions in card and image card styles are smaller and light gray (colored cards keep their own text color), and cards no longer show the file name and size; the zone page no longer shows the "Back to zone list" button; the zone and tab passcode boxes are a moderate width and centered
+10. Card and image card titles are no longer underlined; a link without a thumbnail now captures one when it is switched to the "Image card" or "Tile" style and saved (the thumbnail is the page's share image, not a screenshot; sites that provide none show the link icon)
 
 Categorized Links 1.1.0 (released 2026/11/12)
 =============================================
