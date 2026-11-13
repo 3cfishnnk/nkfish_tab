@@ -28,6 +28,12 @@
                     <{$t.token_html}>
                     <button type="submit" class="ntb-btn ntb-btn-primary"><{$smarty.const._MD_NKFISH_TAB_PASS_SUBMIT}></button>
                 </form>
+            <{elseif $t.content_type|default:'items' == 'html'}>
+                <{if $t.html != ''}>
+                    <div class="ntb-html"><{$t.html}></div>
+                <{else}>
+                    <p class="ntb-muted"><{$smarty.const._MD_NKFISH_TAB_HTML_EMPTY}></p>
+                <{/if}>
             <{elseif $t.groups}>
                 <{include file="db:nkfish_tab_op_zone_groups.tpl" groups=$t.groups columns=$t.columns}>
             <{else}>

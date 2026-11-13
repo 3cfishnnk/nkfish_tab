@@ -6,6 +6,7 @@ define('_MD_NKFISH_TAB_ZONE_LIST_EMPTY', '目前沒有開放的專區。');
 define('_MD_NKFISH_TAB_NEED_PASS', '需通關密碼');
 define('_MD_NKFISH_TAB_BACK_TO_LIST', '回專區列表');
 define('_MD_NKFISH_TAB_TAB_EMPTY', '此頁籤尚無項目');
+define('_MD_NKFISH_TAB_HTML_EMPTY', '此頁籤尚無內容');
 define('_MD_NKFISH_TAB_NO_TABS', '此專區尚無頁籤。');
 define('_MD_NKFISH_TAB_PASS_LABEL', '請輸入通關密碼');
 define('_MD_NKFISH_TAB_PASS_SUBMIT', '送出');

@@ -43,7 +43,7 @@ final class Front
         $zoneId = (int) $zoneId;
         $tabT = self::table('nkfish_tab_tab');
         $itemT = self::table('nkfish_tab_item');
-        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort`, `columns` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
+        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort`, `columns`, `content_type`, `html_content` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
         if (!$tabs) {
             return [];
         }
@@ -170,7 +170,7 @@ final class Front
         return $groups;
     }
 
-    /** 頁籤與項目分組：頁籤、項目各自排序，項目掛到所屬頁籤的 items（另有 groups：連續同樣式分段）；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
+    /** 頁籤與項目分組（content_type 不合法視為 items；html 頁籤只有未上鎖時才帶 html，且 items 為空）：頁籤、項目各自排序，項目掛到所屬頁籤的 items（另有 groups：連續同樣式分段）；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
     public static function group(array $tabs, array $items, array $lockedTabIds = []): array
     {
         $by = [];
@@ -180,17 +180,28 @@ final class Front
             }
             $by[(int) $it['tab_id']][] = self::itemView($it);
         }
+        $htmlTabIds = [];
+        foreach ($tabs as $t) {
+            if (($t['content_type'] ?? 'items') === 'html') {
+                $htmlTabIds[(int) $t['tab_id']] = true;
+            }
+        }
         $out = [];
         foreach (self::orderBySort($tabs, 'tab_id') as $t) {
             $tid = (int) $t['tab_id'];
+            $isLocked = in_array($tid, $lockedTabIds, true);
+            $isHtml = isset($htmlTabIds[$tid]);
+            $tabItems = $isHtml ? [] : ($by[$tid] ?? []);
             $out[] = [
                 'tab_id' => $tid,
                 'title' => (string) $t['title'],
                 'has_pass' => (string) ($t['pass_hash'] ?? '') !== '',
-                'locked' => in_array($tid, $lockedTabIds, true),
+                'locked' => $isLocked,
                 'columns' => Rules::validColumns($t['columns'] ?? 3) ? (int) ($t['columns'] ?? 3) : 3,
-                'items' => $by[$tid] ?? [],
-                'groups' => self::groupByStyle($by[$tid] ?? []),
+                'content_type' => $isHtml ? 'html' : 'items',
+                'html' => ($isHtml && !$isLocked) ? (string) ($t['html_content'] ?? '') : '',
+                'items' => $tabItems,
+                'groups' => self::groupByStyle($tabItems),
             ];
         }
 

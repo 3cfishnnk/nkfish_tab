@@ -246,6 +246,13 @@ a.ntb-tile:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: curre
 .ntb-pass-form input.form-control, .ntb-tab-pass-form input.form-control { width: 100%; max-width: 16rem; margin-left: auto; margin-right: auto; text-align: center; }
 .ntb-pass-form .ntb-btn { margin-left: auto; margin-right: auto; }
 
+/* HTML 頁籤內容（內容已在存入時過濾，這裡只管基本排版） */
+.ntb-html { line-height: 1.7; overflow-wrap: anywhere; }
+.ntb-html img { max-width: 100%; height: auto; }
+.ntb-html table { border-collapse: collapse; max-width: 100%; margin: 0 0 1rem; }
+.ntb-html td, .ntb-html th { border: 1px solid #dee2e6; padding: 6px 10px; }
+.ntb-html th { background: #f8f9fa; }
+
 /* ===== 獨立專區頁（page.php，無佈景）：補上沒有佈景 Bootstrap 時樣板用到的基本樣式，只作用在 .ntb-standalone 底下 ===== */
 body.ntb-standalone {
   margin: 0; padding: 16px 0 32px; background: #fff; color: #212529;

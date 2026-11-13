@@ -6,6 +6,7 @@ define('_MD_NKFISH_TAB_ZONE_LIST_EMPTY', 'There are no open zones.');
 define('_MD_NKFISH_TAB_NEED_PASS', 'Passcode required');
 define('_MD_NKFISH_TAB_BACK_TO_LIST', 'Back to zone list');
 define('_MD_NKFISH_TAB_TAB_EMPTY', 'No items in this tab yet');
+define('_MD_NKFISH_TAB_HTML_EMPTY', 'This tab has no content yet');
 define('_MD_NKFISH_TAB_NO_TABS', 'This zone has no tabs yet.');
 define('_MD_NKFISH_TAB_PASS_LABEL', 'Enter the zone passcode');
 define('_MD_NKFISH_TAB_PASS_SUBMIT', 'Submit');
