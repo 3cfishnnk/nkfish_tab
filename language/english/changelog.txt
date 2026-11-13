@@ -1,3 +1,13 @@
+Categorized Links 1.5.0 (released 2026/11/13)
+=============================================
+1. A tab can now be an "HTML page": "Tab content" in the tab form is either "Item list" (the default) or "HTML page"; an HTML page tab shows only the content written in the editor
+2. Switching back to "Item list" brings the items back, and the HTML content is kept
+3. New module preference "HTML editor" to choose any editor installed on the site (TinyMCE by default)
+4. HTML is filtered when saved with the HTMLPurifier shipped with XOOPS: scripts, event attributes, javascript: links, iframes and data: images are removed; the content is limited to 200000 characters
+5. Tab and zone passcodes still protect the HTML content
+6. The visual editor shows the content of HTML tabs with an "Edit tab content" link; batch paste and file drops are not available for them
+7. The tab table gets two new columns; press "Update" in the module manager
+
 Categorized Links 1.4.0 (released 2026/11/13)
 =============================================
 1. "Batch paste" in the visual editor now accepts an item name together with the URL on each line, for example "Ministry of Education https://www.edu.tw"; separate them with a space or a tab, put the name before or after the URL, and paste two columns copied from Excel as is; lines with only a URL still fetch the page title

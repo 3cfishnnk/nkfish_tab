@@ -25,6 +25,17 @@ No special measures necessary, follow the standard installation process – extr
         7. The old zone workspace and forms still work.<br />
         8. Dragging uses SortableJS 1.15.7 (MIT license), bundled with the module.
     </p>
+<h4 class="odd">HTML page tabs (since 1.5.0)</h4>
+    <p class="even">
+        1. "Tab content" in the tab form is either "Item list" (the default, buttons and links) or "HTML page", one or the other.<br />
+        2. With "HTML page", write the content in the editor (headings, text, tables, lists, links, external images); the tab on the front end shows only this content and no items.<br />
+        3. Switching back to "Item list" brings the items back, and the HTML content is kept for later.<br />
+        4. The content is filtered when saved: scripts, event attributes such as onclick, javascript: links, embedded frames (iframe, e.g. YouTube) and inline data: images are removed to protect visitors.<br />
+        5. Tab and zone passcodes still protect the content; before the passcode is entered, the content is not even in the page source.<br />
+        6. Choose the editor under the module preference "HTML editor" (TinyMCE by default); if that editor is missing, XOOPS falls back to its default text editor.<br />
+        7. In the visual editor an HTML tab shows its content and an "Edit tab content" link; batch paste and file drops are not available for it.<br />
+        8. Filtering uses the HTMLPurifier copy shipped with XOOPS; on XOOPS 2.5.11 it comes from the Protector folder (xoops_lib/modules/protector), so do not delete that folder or HTML content cannot be saved.
+    </p>
 <h4 class="odd">Tab bar style and color (since 1.3.0)</h4>
     <p class="even">
         1. Where: the add or edit form of the admin "Zone management"; each zone has its own setting.<br />
