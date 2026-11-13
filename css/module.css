@@ -139,7 +139,7 @@ a.ntb-zone-card { display: flex; flex-direction: column; gap: 6px; padding: 14px
 a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .ntb-zone-title { font-size: 1.15rem; font-weight: 700; }
 .ntb-zone-desc { color: #6c757d; font-size: .9rem; }
-.ntb-zone-head { margin-bottom: 12px; text-align: center; }
+.ntb-zone-head { margin-bottom: 30px; text-align: center; }
 .ntb-zone-h { margin: 8px 0; }
 /* 專區頁頁籤區下方留白，不直接接頁尾；後台視覺編排預覽（.ntbe-preview）不套用 */
 .ntb-tabs:not(.ntbe-preview) { padding-bottom: 300px; }
