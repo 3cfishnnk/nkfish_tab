@@ -8,6 +8,7 @@ Categorized Links 1.6.0 (released 2026/11/14)
 6. New module preference "Use the external screenshot service" (Yes by default); when turned off, no address is sent out
 7. Updating does not re-fetch existing thumbnails; to switch an old item to a screenshot, tick "Fetch the thumbnail again" on that item and save
 8. The item table gets two new columns; press "Update" in the module manager
+9. Front-end layout: in a one-column tab, buttons, cards and image cards are at most about 576px wide and centered instead of filling the page; when a group has fewer items than columns, or the last row is not full, that row is centered and each item keeps its full-row width; tiles are 140px each and a partial row is centered; the text list is unchanged
 
 Categorized Links 1.5.0 (released 2026/11/13)
 =============================================

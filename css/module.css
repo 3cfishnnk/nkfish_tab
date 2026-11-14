@@ -191,24 +191,29 @@ a.ntb-zone-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(0, 0, 
 /* 僅供報讀器讀取（不依賴佈景的 Bootstrap） */
 .ntb-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-/* ===== 項目顯示樣式：按鈕／卡片／圖片卡片／圖示方塊（grid 外框；text 仍用上面的 .ntb-items） ===== */
-/* 欄數：<576px 1 欄；576–991px 為 min(N,2) 欄；≥992px 為 N 欄。沒有 ntb-cols-N 時維持 3 欄（向下相容） */
-.ntb-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0 0 16px; }
+/* ===== 項目顯示樣式：按鈕／卡片／圖片卡片／圖示方塊（flex 換行置中；text 仍用上面的 .ntb-items） ===== */
+/* 欄數 --ntb-n：<576px 1 欄；576–991px 為 min(N,2) 欄；≥992px 為 N 欄。沒有 ntb-cols-N 時維持 3 欄（向下相容）
+   每個項目寬度＝滿排時的寬度；沒排滿的一排（含項目數少於欄數）置中。一欄時群組最寬 36rem 並置中 */
+.ntb-grid { --ntb-n: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0 0 16px; }
+.ntb-grid > * { flex: 0 0 calc((100% - (var(--ntb-n) - 1) * 16px) / var(--ntb-n)); max-width: 100%; min-width: 0; box-sizing: border-box; }
+.ntb-grid.ntb-cols-1 { max-width: 36rem; margin-left: auto; margin-right: auto; }
 @media (min-width: 576px) and (max-width: 991px) {
-  .ntb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-1 { grid-template-columns: minmax(0, 1fr); }
-  .ntb-grid.ntb-cols-2, .ntb-grid.ntb-cols-3, .ntb-grid.ntb-cols-4, .ntb-grid.ntb-cols-5, .ntb-grid.ntb-cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ntb-grid { --ntb-n: 2; }
+  .ntb-grid.ntb-cols-1 { --ntb-n: 1; }
+  .ntb-grid.ntb-cols-2, .ntb-grid.ntb-cols-3, .ntb-grid.ntb-cols-4, .ntb-grid.ntb-cols-5, .ntb-grid.ntb-cols-6 { --ntb-n: 2; }
 }
 @media (min-width: 992px) {
-  .ntb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .ntb-grid.ntb-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ntb-grid { --ntb-n: 3; }
+  .ntb-grid.ntb-cols-1 { --ntb-n: 1; }
+  .ntb-grid.ntb-cols-2 { --ntb-n: 2; }
+  .ntb-grid.ntb-cols-3 { --ntb-n: 3; }
+  .ntb-grid.ntb-cols-4 { --ntb-n: 4; }
+  .ntb-grid.ntb-cols-5 { --ntb-n: 5; }
+  .ntb-grid.ntb-cols-6 { --ntb-n: 6; }
 }
-.ntb-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; margin: 0 0 16px; }
+/* 圖示方塊：每個 140px，換行，沒排滿的一排置中 */
+.ntb-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0 0 16px; }
+.ntb-tiles > * { flex: 0 0 140px; max-width: 100%; box-sizing: border-box; }
 .ntb-bt { display: flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 a.ntb-bt:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: currentColor; text-decoration: none; }
 a.ntb-bt:focus-visible, a.ntb-tile:focus-visible, a.ntb-card-link:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
