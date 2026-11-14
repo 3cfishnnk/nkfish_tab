@@ -53,6 +53,26 @@ No special measures necessary, follow the standard installation process – extr
         3. Nine colors: Blue, Indigo, Purple, Magenta, Red, Orange, Green, Teal and Slate; all are saturated and easy to read on a white background; the selected tab text and its line use the chosen color. No color is set by default.<br />
         4. After upgrading, existing zones look the same (Folder style, no color); press "Update" in the module manager for it to take effect.
     </p>
+<h4 class="odd">Hearts (since 1.7.0)</h4>
+    <p class="even">
+        1. A heart appears at the bottom right of items in the "Card" and "Image card" styles, with the current number of likes beside it; text links, buttons and tiles show no heart.<br />
+        2. A visitor clicks the heart to like and clicks again to take the like back; one browser (or one logged-in account) can like an item only once.<br />
+        3. Items in a zone or tab that has a passcode not yet entered cannot be seen or liked.<br />
+        4. To prevent abuse, each browser can like at most 30 times in 60 seconds; beyond that a message asks the visitor to reload the page and try again.<br />
+        5. Privacy: when a visitor likes for the first time, the browser stores a cookie named nkt_voter (kept 365 days). It is only used to remember which items this browser has liked; it holds a random code and no personal data such as a name or account. Logged-in users are recorded by account and do not use this cookie.<br />
+        6. When an item is deleted, its likes are deleted with it.<br />
+        7. The preview in the visual editor only shows the number of likes and cannot be clicked.<br />
+        8. Two new tables and one new column are added; press "Update" in the module manager for them to take effect.
+    </p>
+<h4 class="odd">Click statistics (since 1.7.0)</h4>
+    <p class="even">
+        1. The admin menu "Click statistics" shows how zones and items are used: the last 30 days by default, up to 366 days, can be filtered by zone; the rankings also show the likes of each item.<br />
+        2. What is counted: zone opens, tab switches by visitors, link clicks and file downloads; the tab shown automatically when the page loads is not counted.<br />
+        3. The same visitor clicking the same target again within 30 seconds is counted once; visits by module administrators are not counted; content behind a passcode not yet entered is not counted.<br />
+        4. Dates follow the server time zone.<br />
+        5. Only daily totals are stored; no IP address, account or browser information is kept.<br />
+        6. After an item is deleted, its statistics are kept and marked "Deleted".
+    </p>
 <h4 class="odd">Tutorial</h4>
     <p class="even">
         A detailed tutorial coming soon... 

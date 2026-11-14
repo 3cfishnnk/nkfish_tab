@@ -1,3 +1,15 @@
+Categorized Links 1.7.0 (released 2026/11/14)
+=============================================
+1. Cards and image cards now have a heart at the bottom right: visitors can like an item and click again to take the like back, and the current number of likes is shown; other styles (text link, button, tile) show no heart
+2. One browser (or one logged-in account) can like an item only once; items in a zone or tab that has a passcode not yet entered cannot be seen or liked; to prevent abuse, each browser can like at most 30 times in 60 seconds
+3. When a visitor likes for the first time, a cookie named nkt_voter (365 days) is stored in the browser; it is only used to remember which items this browser has liked, holds a random code and no personal data; logged-in users are recorded by account and do not use this cookie
+4. New "Click statistics": counts zone opens, tab switches by visitors, link clicks and file downloads (the tab shown automatically when the page loads is not counted)
+5. The same visitor clicking the same target again within 30 seconds is counted once; visits by module administrators are not counted; dates follow the server time zone
+6. Only daily totals are stored; no IP address, account or browser information is kept
+7. When an item is deleted, its likes are deleted with it; its statistics are kept and marked "Deleted"
+8. New admin page "Click statistics": the last 30 days by default, up to 366 days, can be filtered by zone, and the rankings also show likes
+9. Two new tables and one new column; press "Update" in the module manager
+
 Categorized Links 1.6.0 (released 2026/11/14)
 =============================================
 1. Thumbnails of links in the image card, tile and similar styles: when a page has no share image (og:image, twitter:image), a page screenshot from the free WordPress screenshot service (s.wordpress.com) is used instead, after the share image and before the site icon
