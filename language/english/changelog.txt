@@ -1,3 +1,14 @@
+Categorized Links 1.6.0 (released 2026/11/14)
+=============================================
+1. Thumbnails of links in the image card, tile and similar styles: when a page has no share image (og:image, twitter:image), a page screenshot from the free WordPress screenshot service (s.wordpress.com) is used instead, after the share image and before the site icon
+2. The screenshot is saved on your own server, so front-end visitors never contact the outside service; private school addresses (such as 192.168.x.x) are never sent
+3. The service often answers "being generated" the first time (it takes about 5 to 17 seconds): saving a single item waits up to about ten-odd seconds; batch paste does not wait
+4. Items that are not ready show "Screenshot being generated" in the admin and are filled in later: opening the visual editor or the zone workspace fetches them (up to 3 each time), and while the visual editor stays open it retries every 12 seconds, up to 5 times, so they appear without reloading
+5. After 6 requests or more than 24 hours without success it gives up and keeps the original site icon or type icon
+6. New module preference "Use the external screenshot service" (Yes by default); when turned off, no address is sent out
+7. Updating does not re-fetch existing thumbnails; to switch an old item to a screenshot, tick "Fetch the thumbnail again" on that item and save
+8. The item table gets two new columns; press "Update" in the module manager
+
 Categorized Links 1.5.0 (released 2026/11/13)
 =============================================
 1. A tab can now be an "HTML page": "Tab content" in the tab form is either "Item list" (the default) or "HTML page"; an HTML page tab shows only the content written in the editor

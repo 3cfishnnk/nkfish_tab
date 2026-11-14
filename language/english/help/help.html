@@ -36,6 +36,16 @@ No special measures necessary, follow the standard installation process – extr
         7. In the visual editor an HTML tab shows its content and an "Edit tab content" link; batch paste and file drops are not available for it.<br />
         8. Filtering uses the HTMLPurifier copy shipped with XOOPS; on XOOPS 2.5.11 it comes from the Protector folder (xoops_lib/modules/protector), so do not delete that folder or HTML content cannot be saved.
     </p>
+<h4 class="odd">Website screenshot fallback (since 1.6.0)</h4>
+    <p class="even">
+        1. The thumbnail of a link in the image card, tile and similar styles comes first from the page's share image (og:image, twitter:image); if the page has none, a page screenshot from the free WordPress screenshot service (s.wordpress.com) is used, and only then the site icon. The screenshot is saved on your own server, so front-end visitors never contact the outside service.<br />
+        2. Private school addresses (such as 192.168.x.x) are never sent out.<br />
+        3. The service often answers "being generated" the first time (about 5 to 17 seconds): saving a single item waits up to about ten-odd seconds; batch paste does not wait.<br />
+        4. Items that are not ready show "Screenshot being generated" in the admin and are filled in later: opening the visual editor or the zone workspace fetches them (up to 3 each time), and while the visual editor stays open it retries every 12 seconds, up to 5 times, so they appear without reloading. After 6 requests or more than 24 hours without success it gives up and keeps the original site icon or type icon.<br />
+        5. To stop sending addresses to the outside service, set the module preference "Use the external screenshot service" to No.<br />
+        6. Updating does not re-fetch existing thumbnails; to switch an old item to a screenshot, tick "Fetch the thumbnail again" on that item and save.<br />
+        7. The item table gets two new columns; press "Update" in the module manager.
+    </p>
 <h4 class="odd">Tab bar style and color (since 1.3.0)</h4>
     <p class="even">
         1. Where: the add or edit form of the admin "Zone management"; each zone has its own setting.<br />
