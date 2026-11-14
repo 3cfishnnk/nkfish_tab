@@ -3,6 +3,7 @@
 use XoopsModules\Nkfish_tab\Download;
 use XoopsModules\Nkfish_tab\Gate;
 use XoopsModules\Nkfish_tab\Rules;
+use XoopsModules\Nkfish_tab\Stat;
 use XoopsModules\Nkfish_tab\Storage;
 
 /*-----------引入檔案區（不載入佈景 header/footer）--------------*/
@@ -23,6 +24,8 @@ $exists = $row && Rules::isStoredName($row['file_name']) && is_file($path);
 $d = Download::decide($row, $canView, (bool) $exists, $tabPassed);
 
 if ('send' === $d['action']) {
+    // 點擊統計：關卡已通過、檔案確定要送出才記（管理者與 30 秒內重複由 Stat::record 擋掉）；須在 session_write_close 之前
+    Stat::record('item', $itemId);
     session_write_close();
     while (ob_get_level()) {
         ob_end_clean();

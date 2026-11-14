@@ -28,6 +28,10 @@ function nkfish_tab_zone_page_data(int $zoneId, int $tabId, string $flash, strin
     }
     $xoopsModule = $GLOBALS['xoopsModule'] ?? null;
     $moduleName = (is_object($xoopsModule)) ? (string) $xoopsModule->getVar('name') : '';
+    // 點擊統計：通過專區關卡、輸出頁籤時記一次專區開啟（密碼表單不記；管理者與 30 秒內重複由 Stat::record 擋掉）
+    if ($canView) {
+        \XoopsModules\Nkfish_tab\Stat::record('zone', (int) $zone['zone_id']);
+    }
     $tabs = $canView ? \XoopsModules\Nkfish_tab\Front::tabsWithItems($zone['zone_id'], [\XoopsModules\Nkfish_tab\Gate::class, 'tabPassed']) : [];
     // 頁籤層：網址 tab_id 有效才採用；未通過頁籤的密碼表單各帶 token，錯誤訊息只掛在被送出的那個頁籤
     $activeTab = 0;
