@@ -29,6 +29,8 @@ if (!$zoneRow) {
 }
 
 /*-----------執行動作判斷區----------*/
+// 管理者開頁時順手補抓等待中的網站截圖（最多 3 筆、6 秒），在讀項目清單之前做
+Item::retryWaiting((int) $zoneRow['zone_id'], 3, 6.0);
 $tabs = Tab::all($zone_id);
 $current = Workspace::pickTab($tabs, $tab_id);
 $items = [];

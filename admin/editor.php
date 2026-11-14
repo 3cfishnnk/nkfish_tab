@@ -4,6 +4,7 @@
 use Xmf\Request;
 use XoopsModules\Nkfish_tab\EditorApi;
 use XoopsModules\Nkfish_tab\Front;
+use XoopsModules\Nkfish_tab\Item;
 use XoopsModules\Nkfish_tab\Rules;
 use XoopsModules\Nkfish_tab\Tab;
 use XoopsModules\Nkfish_tab\Workspace;
@@ -41,6 +42,8 @@ $tabs = [];
 $current = null;
 $previewHtml = '';
 if ($zoneRow) {
+    // 管理者開頁時順手補抓等待中的網站截圖（最多 3 筆、6 秒），在讀預覽資料之前做
+    Item::retryWaiting((int) $zoneRow['zone_id'], 3, 6.0);
     $tabs = Tab::all((int) $zoneRow['zone_id']);
     $current = Workspace::pickTab($tabs, $tab_id);
     if ($current) {

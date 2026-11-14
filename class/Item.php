@@ -51,6 +51,8 @@ final class Item
 
     const THUMB_MAX = 2097152; // 手動上傳縮圖上限 2 MB
     const THUMB_EXT = ['jpg', 'png', 'gif', 'webp', 'ico'];
+    const SHOT_MAX_TRIES = 6;   // 截圖請求次數上限
+    const SHOT_MAX_AGE = 86400; // 等待超過幾秒就放棄
 
     /** display_style 空字串視為 text */
     private static function styleOf(array $in): string
@@ -188,6 +190,80 @@ final class Item
     {
         return (bool) $GLOBALS['xoopsDB']->queryF('UPDATE `' . self::table('item') . '` SET `thumb_wait` = ' . time() . ', `thumb_tries` = ' . max(0, min(255, $tries))
             . ' WHERE `item_id` = ' . (int) $id);
+    }
+
+    /** 只加一次請求次數，不動 thumb_wait（24 小時從第一次等待起算） */
+    private static function addThumbTry(int $id): bool
+    {
+        return (bool) $GLOBALS['xoopsDB']->queryF('UPDATE `' . self::table('item') . '` SET `thumb_tries` = LEAST(255, `thumb_tries` + 1) WHERE `item_id` = ' . (int) $id);
+    }
+
+    /**
+     * 對一個等待中的項目補抓一次截圖（供後台頁面載入與 thumb_retry 共用）。
+     * 回傳 'captured'（換上截圖並清等待）、'waiting'（仍在等，次數 +1）、'gave_up'（只清等待、不發請求）。
+     * 查無項目或沒在等待回 ''。呼叫端須自行確認管理者身分與範圍（專區／頁籤）。
+     * 放棄條件：已 6 次請求、超過 24 小時、偏好關閉、連結主機沒過位址檢查、非連結項目、手動縮圖（絕不覆蓋）。
+     * 其他失敗原因（not_image、timeout、403 等）視同還沒好：次數 +1 維持 waiting，累計到 6 次自然放棄。
+     */
+    public static function retryOne(int $id): string
+    {
+        $db = $GLOBALS['xoopsDB'];
+        $res = $db->queryF('SELECT `type`, `url`, `thumb_name`, `thumb_source`, `thumb_wait`, `thumb_tries` FROM `' . self::table('item') . '` WHERE `item_id` = ' . (int) $id);
+        $r = $res ? $db->fetchArray($res) : false;
+        if (!$r || (int) $r['thumb_wait'] <= 0) {
+            return '';
+        }
+        $url = trim((string) $r['url']);
+        if ((string) $r['type'] !== 'link' || (string) $r['thumb_source'] === 'manual'
+            || (int) $r['thumb_tries'] >= self::SHOT_MAX_TRIES || time() - (int) $r['thumb_wait'] > self::SHOT_MAX_AGE
+            || !Thumb::shotOn() || !Thumb::hostPublic($url)) {
+            self::clearThumbWait($id);
+
+            return 'gave_up';
+        }
+        $s = Thumb::screenshot($url, false);
+        if ($s['ok'] && self::setThumbColumns($id, (string) $s['name'], 'auto')) {
+            self::deleteThumb((string) $r['thumb_name']);
+
+            return 'captured';
+        }
+        if ($s['ok']) {
+            self::deleteThumb((string) $s['name']);
+        }
+        self::addThumbTry($id);
+
+        return 'waiting';
+    }
+
+    /**
+     * 後台頁面載入時補抓某專區（經頁籤）等待中的連結截圖：依 thumb_wait 由舊到新、最多 $limit 筆，累計耗時達 $budgetSeconds 就停。
+     * 回傳 [item_id => 'captured'|'waiting'|'gave_up']；只有被處理到的項目會出現在結果裡。僅供後台呼叫，前臺禁用。
+     */
+    public static function retryWaiting(int $zoneId, int $limit, float $budgetSeconds): array
+    {
+        $out = [];
+        if ($zoneId <= 0 || $limit <= 0) {
+            return $out;
+        }
+        $db = $GLOBALS['xoopsDB'];
+        $res = $db->queryF('SELECT i.`item_id` FROM `' . self::table('item') . '` i INNER JOIN `' . self::table('tab') . '` t ON t.`tab_id` = i.`tab_id`'
+            . ' WHERE t.`zone_id` = ' . (int) $zoneId . " AND i.`type` = 'link' AND i.`thumb_wait` > 0 ORDER BY i.`thumb_wait`, i.`item_id` LIMIT " . (int) $limit);
+        $ids = [];
+        while ($res && ($r = $db->fetchArray($res))) {
+            $ids[] = (int) $r['item_id'];
+        }
+        $start = microtime(true);
+        foreach ($ids as $id) {
+            if (microtime(true) - $start >= $budgetSeconds) {
+                break;
+            }
+            $st = self::retryOne($id);
+            if ($st !== '') {
+                $out[$id] = $st;
+            }
+        }
+
+        return $out;
     }
 
     /**

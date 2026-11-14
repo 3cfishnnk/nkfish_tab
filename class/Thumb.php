@@ -384,7 +384,8 @@ final class Thumb
 
     private static $deadline = 0.0;
 
-    private static function shotOn(): bool
+    /** 外部截圖偏好是否開啟（補抓等呼叫端用） */
+    public static function shotOn(): bool
     {
         if (self::$shotEnabled !== null) {
             return (bool) self::$shotEnabled;
@@ -514,6 +515,25 @@ final class Thumb
             }
             return ['ok' => false, 'name' => '', 'reason' => $r['reason'], 'tries' => $tries];
         }
+    }
+
+    /** 連結主機是否通過位址檢查（http/https、解析得到位址、且全為公開位址）；補抓截圖前由呼叫端判斷 */
+    public static function hostPublic(string $url): bool
+    {
+        $p = parse_url(trim($url));
+        if (!$p || empty($p['host']) || empty($p['scheme']) || !in_array(strtolower($p['scheme']), ['http', 'https'], true)) {
+            return false;
+        }
+        $ips = self::resolveHost(trim($p['host'], '[]'));
+        if (!$ips) {
+            return false;
+        }
+        foreach ($ips as $ip) {
+            if (!Rules::isPublicIp((string) $ip)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 圖片位元組 → 內容檢查、縮圖、存檔；回傳 ['ok','name','reason'] */
