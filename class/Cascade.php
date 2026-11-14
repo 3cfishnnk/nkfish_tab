@@ -31,6 +31,7 @@ final class Cascade
             $names[] = (string) $row['file_name'];
             $thumbs[] = (string) ($row['thumb_name'] ?? '');
         }
+        Like::deleteForItems($whereSql);
         if (!$db->queryF('DELETE FROM `' . $t . '` WHERE ' . $whereSql)) {
             return 0;
         }

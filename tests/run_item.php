@@ -9,6 +9,7 @@ require __DIR__ . '/../class/Rules.php';
 require __DIR__ . '/../class/Storage.php';
 require __DIR__ . '/../class/Item.php';
 require __DIR__ . '/../class/Thumb.php';
+require __DIR__ . '/../class/Like.php';
 require __DIR__ . '/../class/Cascade.php';
 
 use XoopsModules\Nkfish_tab\Item;
