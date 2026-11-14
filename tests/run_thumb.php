@@ -165,8 +165,13 @@ Thumb::$fetcher = function ($url, $ip, $hostHeader, $maxBytes, $timeout = 5, $pe
     $path = parse_url($url, PHP_URL_PATH) . (($q = parse_url($url, PHP_URL_QUERY)) ? '?' . $q : '');
     $key = $hostHeader . $path;
     $r = $table[$key] ?? ['status' => 404, 'headers' => [], 'body' => ''];
-    return $r + ['status' => 200, 'headers' => [], 'body' => '', 'timed_out' => false, 'too_large' => false];
+    if (isset($r['seq'])) { // 依序回應：最後一筆重複使用
+        $r = count($table[$key]['seq']) > 1 ? array_shift($table[$key]['seq']) : $table[$key]['seq'][0];
+    }
+    return $r +['status' => 200, 'headers' => [], 'body' => '', 'timed_out' => false, 'too_large' => false];
 };
+// 既有擷取情境不涉及外部截圖：關閉截圖步驟，讓既有斷言語意不變（截圖另有專屬情境）
+Thumb::$shotEnabled = false;
 $resetCalls = function () use (&$calls) {
     $calls = [];
 };
@@ -425,6 +430,231 @@ $table = ['example.org/t3' => ['status' => 404]];
 check('capture page 404 title empty', '', Thumb::capture('https://example.org/t3')['title']);
 check('capture blocked title empty', '', Thumb::capture('http://10.1.1.1/')['title']);
 
+// ---- 外部截圖（mShots）----
+Thumb::$shotEnabled = true;
+$dnsMap['s.wordpress.com'] = ['192.0.78.13'];
+$dnsMap['s0.wp.com'] = ['192.0.78.14'];
+$sleeps = [];
+Thumb::$sleeper = function ($sec) use (&$sleeps) {
+    $sleeps[] = $sec;
+};
+$shotKey = function ($u) {
+    return 's.wordpress.com/mshots/v1/' . rawurlencode($u) . '?w=600&h=450';
+};
+$shotCalls = function () use (&$calls) {
+    return array_values(array_filter($calls, function ($c) {
+        return $c['host'] === 's.wordpress.com';
+    }));
+};
+$wpCalls = function () use (&$calls) {
+    return array_values(array_filter($calls, function ($c) {
+        return $c['host'] === 's0.wp.com';
+    }));
+};
+$jpgShot = $png1;
+if ($hasGd) {
+    $im = imagecreatetruecolor(600, 450);
+    imagefill($im, 0, 0, imagecolorallocate($im, 30, 120, 200));
+    ob_start();
+    imagejpeg($im, null, 80);
+    $jpgShot = ob_get_clean();
+}
+$pend = ['status' => 307, 'headers' => ['location' => 'https://s0.wp.com/mshots/v1/default']];
+$rmName = function ($r) {
+    if (!empty($r['name'])) {
+        @unlink(Storage::thumbDir() . '/' . $r['name']);
+    }
+};
+$pg = 'https://example.org/shot';
+$pageOnly = ['example.org/shot' => ['status' => 200, 'body' => $html('')]];
+
+// 表列 1：200 JPEG → 存截圖、不 waiting、停止（不再請求小圖示）
+$table = $pageOnly + [$shotKey($pg) => ['status' => 200, 'body' => $jpgShot], 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg);
+check('shot 200: ok', true, $r['ok']);
+check('shot 200: not waiting', false, $r['waiting']);
+check('shot 200: tries 1', 1, $r['tries']);
+check('shot 200: file written', true, !empty($r['name']) && is_file(Storage::thumbDir() . '/' . $r['name']));
+check('shot 200: stops before favicon', false, (bool) array_filter($calls, function ($c) {
+    return substr($c['url'], -12) === '/favicon.ico';
+}));
+check('shot 200: no sleep', [], $sleeps);
+check('shot 200: one mshots request', 1, count($shotCalls()));
+check('shot 200: request url', '/mshots/v1/' . rawurlencode($pg), parse_url($shotCalls()[0]['url'] ?? '', PHP_URL_PATH));
+check('shot 200: request query', 'w=600&h=450', parse_url($shotCalls()[0]['url'] ?? '', PHP_URL_QUERY));
+check('shot 200: pinned ip', '192.0.78.13', $shotCalls()[0]['ip'] ?? '');
+check('shot 200: max 2MB', Thumb::MAX_IMAGE, $shotCalls()[0]['max'] ?? 0);
+if ($hasGd && !empty($r['name'])) {
+    check('shot 200: stored image is jpeg', 'jpg', pathinfo($r['name'], PATHINFO_EXTENSION));
+}
+$rmName($r);
+
+// 表列 2＋佔位導向：第一次 307、第二次 200 → 存截圖、sleeper 呼叫一次且為 4、佔位目的網址從未被請求
+$table = $pageOnly + [$shotKey($pg) => ['seq' => [$pend, ['status' => 200, 'body' => $jpgShot]]], 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg);
+check('shot retry: ok', true, $r['ok']);
+check('shot retry: not waiting', false, $r['waiting']);
+check('shot retry: tries 2', 2, $r['tries']);
+check('shot retry: sleeper once with 4', [4], $sleeps);
+check('shot retry: two mshots requests', 2, count($shotCalls()));
+check('shot retry: placeholder target never requested', 0, count($wpCalls()));
+check('shot retry: no favicon request', false, (bool) array_filter($calls, function ($c) {
+    return substr($c['url'], -12) === '/favicon.ico';
+}));
+$rmName($r);
+
+// 時間真的流逝：sleeper 讓總時限倒數；一直產生中時，睡完 4 秒後至少要剩 5 秒才再等
+// 15 秒預算：t≈0 請求→剩 15 等；t≈4 請求→剩 11 等；t≈8 請求→剩 7（<9）停 → 3 次請求、2 次等待
+$dlProp = new ReflectionProperty(Thumb::class, 'deadline');
+$dlProp->setAccessible(true);
+Thumb::$sleeper = function ($sec) use (&$sleeps, $dlProp) {
+    $sleeps[] = $sec;
+    $dlProp->setValue(null, $dlProp->getValue() - $sec);
+};
+$table = $pageOnly + [$shotKey($pg) => $pend, 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg);
+check('shot budget: two waits', [4, 4], $sleeps);
+check('shot budget: three requests', 3, $r['tries']);
+check('shot budget: waiting', true, $r['waiting']);
+$rmName($r);
+Thumb::$sleeper = function ($sec) use (&$sleeps) {
+    $sleeps[] = $sec;
+};
+
+// 表列 3：一直產生中、時限內重試仍未好 → 小圖示存檔、waiting=true
+$table = $pageOnly + [$shotKey($pg) => $pend, 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg);
+check('shot pending + icon: ok', true, $r['ok']);
+check('shot pending + icon: waiting', true, $r['waiting']);
+check('shot pending + icon: tries = 1 + retries', 1 + Thumb::SHOT_MAX_RETRIES, $r['tries']);
+check('shot pending + icon: sleeps 4s each', array_fill(0, Thumb::SHOT_MAX_RETRIES, 4), $sleeps);
+check('shot pending + icon: placeholder never requested', 0, count($wpCalls()));
+check('shot pending + icon: favicon requested', true, (bool) array_filter($calls, function ($c) {
+    return substr($c['url'], -12) === '/favicon.ico';
+}));
+$rmName($r);
+// 表列 3（無小圖示）：什麼都沒存、waiting=true
+$table = $pageOnly + [$shotKey($pg) => $pend];
+$r = Thumb::capture($pg);
+check('shot pending no icon: not ok', false, $r['ok']);
+check('shot pending no icon: waiting', true, $r['waiting']);
+check('shot pending no icon: nothing stored', '', $r['name']);
+
+// 表列 4：403 / 500 / HTML → 退到小圖示、waiting=false
+foreach ([['403', ['status' => 403]], ['500', ['status' => 500]], ['html', ['status' => 200, 'body' => '<html>not image</html>']]] as [$label, $resp]) {
+    $table = $pageOnly + [$shotKey($pg) => $resp, 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+    $resetCalls();
+    $sleeps = [];
+    $r = Thumb::capture($pg);
+    check("shot {$label}: falls back to icon", true, $r['ok']);
+    check("shot {$label}: not waiting", false, $r['waiting']);
+    check("shot {$label}: one request, no sleep", [1, []], [count($shotCalls()), $sleeps]);
+    $rmName($r);
+}
+$table = $pageOnly + [$shotKey($pg) => ['status' => 403]];
+$r = Thumb::capture($pg);
+check('shot 403 no icon: fails with last reason not_image', [false, false, 'not_image'], [$r['ok'], $r['waiting'], $r['reason']]);
+
+// 頁面本身 404（主機仍通過位址檢查）仍會送截圖
+$table = ['example.org/shot' => ['status' => 404], $shotKey($pg) => ['status' => 200, 'body' => $jpgShot]];
+$r = Thumb::capture($pg);
+check('shot after page 404', true, $r['ok'] && !$r['waiting']);
+$rmName($r);
+
+// 私人位址：不送 s.wordpress.com
+$table = [];
+$resetCalls();
+$r = Thumb::capture('http://192.168.1.10/');
+check('shot private ip: fails', [false, 'blocked_address', false, 0], [$r['ok'], $r['reason'], $r['waiting'], $r['tries']]);
+check('shot private ip: no mshots request', 0, count($shotCalls()));
+$resetCalls();
+Thumb::capture('http://internal.example/');
+check('shot private dns: nothing fetched at all', 0, count($calls));
+
+// 偏好關閉：不送，小圖示照舊
+Thumb::$shotEnabled = false;
+$table = $pageOnly + [$shotKey($pg) => ['status' => 200, 'body' => $jpgShot], 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$r = Thumb::capture($pg);
+check('shot disabled: icon used', [true, false, 0], [$r['ok'], $r['waiting'], $r['tries']]);
+check('shot disabled: no mshots request', 0, count($shotCalls()));
+$rmName($r);
+Thumb::$shotEnabled = true;
+
+// 批次 capture($url, false)：只請求一次、不 sleep、waiting=true
+$table = $pageOnly + [$shotKey($pg) => $pend, 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg, false);
+check('batch: one mshots request', 1, count($shotCalls()));
+check('batch: no sleeper call', [], $sleeps);
+check('batch: waiting true, icon stored', [true, true, 1], [$r['ok'], $r['waiting'], $r['tries']]);
+check('batch: placeholder never requested', 0, count($wpCalls()));
+$rmName($r);
+
+// 有 og:image：不請求 mShots
+$table = [
+    'example.org/shot' => ['status' => 200, 'body' => $html('<meta property="og:image" content="/og.png">')],
+    'example.org/og.png' => ['status' => 200, 'body' => $png1],
+    $shotKey($pg) => ['status' => 200, 'body' => $jpgShot],
+];
+$resetCalls();
+$r = Thumb::capture($pg);
+check('og:image present: ok, no mshots', [true, false, 0, 0], [$r['ok'], $r['waiting'], $r['tries'], count($shotCalls())]);
+$rmName($r);
+// og 失敗（非圖片）才輪到截圖
+$table = [
+    'example.org/shot' => ['status' => 200, 'body' => $html('<meta property="og:image" content="/og.png">')],
+    'example.org/og.png' => ['status' => 200, 'body' => '<html>x</html>'],
+    $shotKey($pg) => ['status' => 200, 'body' => $jpgShot],
+];
+$resetCalls();
+$r = Thumb::capture($pg);
+check('og fails then mshots used', [true, 1], [$r['ok'], count($shotCalls())]);
+$rmName($r);
+// 順序：截圖在 twitter:image 之後、apple-touch-icon 之前
+$table = [
+    'example.org/shot' => ['status' => 200, 'body' => $html('<meta name="twitter:image" content="/tw.png"><link rel="apple-touch-icon" href="/touch.png">')],
+    'example.org/tw.png' => ['status' => 404],
+    $shotKey($pg) => ['status' => 403],
+    'example.org/touch.png' => ['status' => 200, 'body' => $png1],
+];
+$resetCalls();
+$r = Thumb::capture($pg);
+$order = array_map(function ($c) {
+    return $c['host'] === 's.wordpress.com' ? 'shot' : basename(parse_url($c['url'], PHP_URL_PATH));
+}, $calls);
+check('shot order: page, twitter, shot, touch', ['shot', 'tw.png', 'shot', 'touch.png'], $order);
+$rmName($r);
+
+// 直接呼叫 Thumb::screenshot
+$table = [$shotKey($pg) => ['seq' => [$pend, ['status' => 200, 'body' => $jpgShot]]]];
+$sleeps = [];
+$r = Thumb::screenshot($pg, true);
+check('screenshot(): wait success', [true, '', 2, [4]], [$r['ok'], $r['reason'], $r['tries'], $sleeps]);
+$rmName($r);
+$table = [$shotKey($pg) => $pend];
+$sleeps = [];
+$r = Thumb::screenshot($pg, false);
+check('screenshot(): no wait pending', [false, 'shot_pending', 1, []], [$r['ok'], $r['reason'], $r['tries'], $sleeps]);
+$table = [$shotKey($pg) => ['status' => 403]];
+check('screenshot(): 403', [false, 'not_image'], [Thumb::screenshot($pg, true)['ok'], Thumb::screenshot($pg, true)['reason']]);
+// 位址檢查沿用：s.wordpress.com 解析成私人位址 → 擋下
+$dnsMap['s.wordpress.com'] = ['10.0.0.9'];
+$r = Thumb::screenshot($pg, true);
+check('screenshot(): service host address checked', [false, 'blocked_address'], [$r['ok'], $r['reason']]);
+$dnsMap['s.wordpress.com'] = ['192.0.78.13'];
+Thumb::$sleeper = null;
+Thumb::$shotEnabled = null;
+
 // 清理並還原預設實作
 foreach (glob($tmpRoot . '/thumbs/{,.}*', GLOB_BRACE) ?: [] as $f) {
     if (is_file($f)) {
@@ -441,7 +671,7 @@ Thumb::$fetcher = null;
 
 // 真實預設實作：連 127.0.0.1 與內網必須被擋（這本身就是要驗的）
 $r = Thumb::capture('http://127.0.0.1/');
-check('default impl loopback blocked', ['ok' => false, 'name' => '', 'reason' => 'blocked_address', 'title' => ''], $r);
+check('default impl loopback blocked', ['ok' => false, 'name' => '', 'reason' => 'blocked_address', 'title' => '', 'waiting' => false, 'tries' => 0], $r);
 check('default impl ipv6 loopback blocked', 'blocked_address', Thumb::capture('http://[::1]/')['reason']);
 check('default impl metadata ip blocked', 'blocked_address', Thumb::capture('http://169.254.169.254/latest/meta-data/')['reason']);
 check('default impl localhost blocked', 'blocked_address', Thumb::capture('http://localhost/')['reason']);

@@ -84,6 +84,12 @@ final class Thumb
     /** 由 HTML 取得候選圖案網址（已轉絕對、去重、只留 http/https） */
     public static function candidates(string $html, string $pageUrl): array
     {
+        return self::splitCandidates($html, $pageUrl)[0];
+    }
+
+    /** 同 candidates，另回傳 og/twitter 分享圖在清單前端佔幾筆（截圖步驟插在其後）：[清單, 分享圖筆數] */
+    private static function splitCandidates(string $html, string $pageUrl): array
+    {
         $og = $tw = $touch = $icon = [];
         $html = substr($html, 0, self::MAX_HTML);
         if (trim($html) !== '' && class_exists('DOMDocument')) {
@@ -122,14 +128,18 @@ final class Thumb
         }
 
         $out = [];
-        foreach (array_merge($og, $tw, $touch, $icon) as $ref) {
+        foreach (array_merge($og, $tw) as $ref) {
+            self::addCandidate($out, self::resolveUrl($pageUrl, $ref));
+        }
+        $preCount = count($out);
+        foreach (array_merge($touch, $icon) as $ref) {
             self::addCandidate($out, self::resolveUrl($pageUrl, $ref));
         }
         $p = parse_url(trim($pageUrl));
         if ($p && !empty($p['scheme']) && !empty($p['host'])) {
             self::addCandidate($out, strtolower($p['scheme']) . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . '/favicon.ico');
         }
-        return $out;
+        return [$out, $preCount];
     }
 
     private static function addCandidate(array &$out, string $url): void
@@ -362,20 +372,43 @@ final class Thumb
     /** 測試注入：callable(url, pinnedIp, hostHeader, maxBytes, timeout, peerName): array；null 用真實連線 */
     public static $fetcher = null;
 
+    /** 測試注入：callable(int $seconds)；null 用 sleep */
+    public static $sleeper = null;
+    /** 外部截圖開關：null 讀模組偏好 shot_enabled（讀不到視為開）；測試可設 true/false */
+    public static $shotEnabled = null;
+
+    const SHOT_ENDPOINT = 'https://s.wordpress.com/mshots/v1/';
+    const SHOT_WAIT = 4;         // 截圖產生中時重試間隔秒數
+    const SHOT_MIN_REMAIN = 5;   // 總時限至少還剩幾秒才繼續等
+    const SHOT_MAX_RETRIES = 3;  // 安全上限：單次最多重試次數
+
     private static $deadline = 0.0;
+
+    private static function shotOn(): bool
+    {
+        if (self::$shotEnabled !== null) {
+            return (bool) self::$shotEnabled;
+        }
+        $c = $GLOBALS['xoopsModuleConfig'] ?? [];
+        return !isset($c['shot_enabled']) || (int) $c['shot_enabled'] !== 0;
+    }
 
     /**
      * 擷取網頁代表圖並存進縮圖目錄。
-     * 回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'title'=>string]；title 為已抓到頁面的網頁標題，否則空字串（失敗時也會帶）。reason 只會是
+     * 回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'title'=>string,'waiting'=>bool,'tries'=>int]；title 為已抓到頁面的網頁標題，否則空字串（失敗時也會帶）。
+     * waiting：截圖結果為「產生中」時為 true（即使後面小圖示成功存檔也是 true）；tries：實際對截圖服務發出的請求次數。
+     * $waitForShot 為 false（批次）時截圖產生中不等待。reason 只會是
      * blocked_address／too_many_redirects／timeout／too_large／no_candidate／not_image／write_failed 或空字串。
      */
-    public static function capture(string $url): array
+    public static function capture(string $url, bool $waitForShot = true): array
     {
         self::$deadline = microtime(true) + self::TOTAL_TIMEOUT;
         $url = trim($url);
         $title = '';
-        $fail = static function (string $r) use (&$title): array {
-            return ['ok' => false, 'name' => '', 'reason' => $r, 'title' => $title];
+        $waiting = false;
+        $tries = 0;
+        $fail = static function (string $r) use (&$title, &$waiting, &$tries): array {
+            return ['ok' => false, 'name' => '', 'reason' => $r, 'title' => $title, 'waiting' => $waiting, 'tries' => $tries];
         };
         if (!preg_match('#^https?://#i', $url)) {
             return $fail('blocked_address');
@@ -392,37 +425,117 @@ final class Thumb
             return $fail('timeout');
         }
 
+        // 連結主機通過位址檢查（頁面請求沒被位址檢查擋下）才可能送截圖服務
+        $hostOk = $page['ok'] || $page['reason'] !== 'blocked_address';
+
+        [$cands, $preCount] = self::splitCandidates($html, $pageBase);
+        $steps = [];
+        foreach ($cands as $i => $c) {
+            if ($i === $preCount) {
+                $steps[] = null; // 截圖步驟：og/twitter 之後、小圖示之前
+            }
+            $steps[] = $c;
+        }
+        if ($preCount >= count($cands)) {
+            $steps[] = null;
+        }
+
         $last = 'no_candidate';
-        foreach (self::candidates($html, $pageBase) as $cand) {
+        foreach ($steps as $cand) {
             if (microtime(true) >= self::$deadline) {
                 return $fail('timeout');
+            }
+            if ($cand === null) {
+                if (!$hostOk || !self::shotOn()) {
+                    continue;
+                }
+                $s = self::shotRun($url, $waitForShot);
+                $tries += $s['tries'];
+                if ($s['ok']) {
+                    return ['ok' => true, 'name' => $s['name'], 'reason' => '', 'title' => $title, 'waiting' => false, 'tries' => $tries];
+                }
+                if ($s['reason'] === 'shot_pending') {
+                    $waiting = true;
+                } elseif ($s['reason'] === 'write_failed') {
+                    return $fail('write_failed');
+                }
+                continue; // 其他失敗：視為失敗的候選，不影響最後原因
             }
             $r = self::get($cand, self::MAX_IMAGE);
             if (!$r['ok']) {
                 $last = $r['reason'];
                 continue;
             }
-            $info = self::detectImage($r['body']);
-            if ($info === null) {
-                $last = 'not_image';
+            $st = self::storeImage($r['body']);
+            if (!$st['ok']) {
+                if ($st['reason'] === 'write_failed') {
+                    return $fail('write_failed');
+                }
+                $last = $st['reason'];
                 continue;
             }
-            $n = self::normalize($r['body'], $info);
-            $ext = (string) ($n['ext'] ?? '');
-            if ($n['bytes'] === '' || !in_array($ext, ['jpg', 'png', 'gif', 'webp', 'ico'], true)) {
-                $last = 'not_image';
-                continue;
-            }
-            if (!Storage::ensureThumbDir()) {
-                return $fail('write_failed');
-            }
-            $name = Rules::newStoredName($ext);
-            if (@file_put_contents(Storage::thumbDir() . '/' . $name, $n['bytes']) === false) {
-                return $fail('write_failed');
-            }
-            return ['ok' => true, 'name' => $name, 'reason' => '', 'title' => $title];
+            return ['ok' => true, 'name' => $st['name'], 'reason' => '', 'title' => $title, 'waiting' => $waiting, 'tries' => $tries];
         }
         return $fail($last);
+    }
+
+    /**
+     * 只做外部截圖：回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'tries'=>int]。
+     * reason 可為 shot_pending（產生中）或 get／存檔的原因（blocked_address、timeout、too_large、not_image、write_failed…）。
+     * $wait 為 true 時產生中會等 4 秒重試（總時限 15 秒內）；不檢查偏好與連結主機（由呼叫端負責）。
+     */
+    public static function screenshot(string $url, bool $wait): array
+    {
+        self::$deadline = microtime(true) + self::TOTAL_TIMEOUT;
+        return self::shotRun(trim($url), $wait);
+    }
+
+    private static function shotRun(string $url, bool $wait): array
+    {
+        $shot = self::SHOT_ENDPOINT . rawurlencode($url) . '?w=600&h=450';
+        $tries = 0;
+        $retries = 0;
+        while (true) {
+            $tries++;
+            $r = self::get($shot, self::MAX_IMAGE);
+            if ($r['ok']) {
+                return self::storeImage($r['body']) + ['tries' => $tries];
+            }
+            if ($r['reason'] === 'shot_pending' && $wait && $retries < self::SHOT_MAX_RETRIES
+                && self::$deadline - microtime(true) >= self::SHOT_WAIT + self::SHOT_MIN_REMAIN) {
+                // 睡完 4 秒後，下一次請求至少還要有 5 秒可用
+                $retries++;
+                if (self::$sleeper !== null) {
+                    (self::$sleeper)(self::SHOT_WAIT);
+                } else {
+                    sleep(self::SHOT_WAIT);
+                }
+                continue;
+            }
+            return ['ok' => false, 'name' => '', 'reason' => $r['reason'], 'tries' => $tries];
+        }
+    }
+
+    /** 圖片位元組 → 內容檢查、縮圖、存檔；回傳 ['ok','name','reason'] */
+    private static function storeImage(string $bytes): array
+    {
+        $info = self::detectImage($bytes);
+        if ($info === null) {
+            return ['ok' => false, 'name' => '', 'reason' => 'not_image'];
+        }
+        $n = self::normalize($bytes, $info);
+        $ext = (string) ($n['ext'] ?? '');
+        if ($n['bytes'] === '' || !in_array($ext, ['jpg', 'png', 'gif', 'webp', 'ico'], true)) {
+            return ['ok' => false, 'name' => '', 'reason' => 'not_image'];
+        }
+        if (!Storage::ensureThumbDir()) {
+            return ['ok' => false, 'name' => '', 'reason' => 'write_failed'];
+        }
+        $name = Rules::newStoredName($ext);
+        if (@file_put_contents(Storage::thumbDir() . '/' . $name, $n['bytes']) === false) {
+            return ['ok' => false, 'name' => '', 'reason' => 'write_failed'];
+        }
+        return ['ok' => true, 'name' => $name, 'reason' => ''];
     }
 
     /**
@@ -481,6 +594,11 @@ final class Thumb
                 $next = self::resolveUrl($cur, $loc);
                 if ($next === '') {
                     return $bad('not_image');
+                }
+                // mShots 佔位導向：不跟隨（目的網址絕不請求），回「產生中」
+                $np = (string) parse_url($next, PHP_URL_PATH);
+                if (substr($np, -strlen('/mshots/v1/default')) === '/mshots/v1/default') {
+                    return $bad('shot_pending');
                 }
                 $cur = $next;
                 continue;
