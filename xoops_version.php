@@ -3,7 +3,7 @@ $modversion = [];
 
 //---模組基本資訊---//
 $modversion['name'] = _MI_NKFISH_TAB_NAME;
-$modversion['version'] = '1.6.0';
+$modversion['version'] = '1.7.0';
 $modversion['description'] = _MI_NKFISH_TAB_DESC;
 $modversion['author'] = 'Your Name';
 $modversion['credits'] = 'XOOPS Community, TadTools';
@@ -37,7 +37,7 @@ $modversion['system_menu'] = 1;
 //---模組資料表架構---//
 // 資料表的名稱不必加前綴，XOOPS 安裝時會自動加上
 $modversion['sqlfile']['mysql'] = 'sql/mysql.sql';
-$modversion['tables'] = ['nkfish_tab_zone', 'nkfish_tab_tab', 'nkfish_tab_item'];
+$modversion['tables'] = ['nkfish_tab_zone', 'nkfish_tab_tab', 'nkfish_tab_item', 'nkfish_tab_like', 'nkfish_tab_stat'];
 
 //---後台管理介面設定---//
 $modversion['hasAdmin'] = 1;

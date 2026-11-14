@@ -50,6 +50,22 @@ CREATE TABLE `nkfish_tab_item` (
   `thumb_source` varchar(10) NOT NULL DEFAULT '' COMMENT '縮圖來源：auto／manual／空字串',
   `thumb_wait` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '截圖等待開始時間（Unix 秒），0 表示沒在等',
   `thumb_tries` tinyint(3) unsigned NOT NULL DEFAULT 0 COMMENT '截圖已請求次數',
+  `like_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '讚數',
   PRIMARY KEY (`item_id`),
   KEY `tab_id` (`tab_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `nkfish_tab_like` (
+  `item_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '項目編號',
+  `voter` varchar(40) NOT NULL DEFAULT '' COMMENT '按讚者身分（登入者帳號或訪客 cookie）',
+  `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '按讚時間',
+  PRIMARY KEY (`item_id`, `voter`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `nkfish_tab_stat` (
+  `stat_date` date NOT NULL COMMENT '統計日期',
+  `kind` varchar(5) NOT NULL DEFAULT '' COMMENT '對象種類：zone／tab／item',
+  `target_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '對象編號',
+  `hits` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '當日點擊合計',
+  PRIMARY KEY (`stat_date`, `kind`, `target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

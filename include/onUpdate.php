@@ -47,7 +47,12 @@ function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
         return false;
     }
 
-    // 日後新增調整時，寫成 Update::chk_7() / go_7()，在此依序呼叫（寫法同上）。
+    // 按讚與點擊統計：like、stat 兩表與項目 like_count 欄（缺哪補哪，既有資料不動）
+    if (Update::chk_7() && !Update::go_7($module)) {
+        return false;
+    }
+
+    // 日後新增調整時，寫成 Update::chk_8() / go_8()，在此依序呼叫（寫法同上）。
 
     // 補建檔案目錄與保護檔（只補缺的，既有資料與檔案保留）。失敗不擋升級，上傳時還會再試
     Storage::ensureDir();

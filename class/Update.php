@@ -7,6 +7,7 @@
 // chk_4／go_4：專區表新增 tab_style（頁籤列樣式，預設 folder）、tab_color（頁籤色票，預設空字串）。
 // chk_5／go_5：頁籤表新增 content_type（內容類型，預設 items）、html_content（HTML 頁面內容，既有列為空字串）。
 // chk_6／go_6：項目表新增 thumb_wait（截圖等待開始時間，0 表示沒在等）、thumb_tries（截圖已請求次數），既有項目皆為 0。
+// chk_7／go_7：新增 nkfish_tab_like（誰對哪個項目按讚）、nkfish_tab_stat（每日點擊合計）兩表，項目表新增 like_count（讚數，預設 0）。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -69,6 +70,16 @@ class Update
         global $xoopsDB;
         $table = $xoopsDB->prefix($shortTable);
         $res = $xoopsDB->queryF('SHOW COLUMNS FROM `' . $table . "` LIKE '" . $column . "'");
+
+        return $res && $xoopsDB->getRowsNum($res) > 0;
+    }
+
+    /** 資料表是否存在（參數為不含前綴的表名） */
+    private static function hasTable(string $shortTable): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix($shortTable);
+        $res = $xoopsDB->queryF("SHOW TABLES LIKE '" . str_replace(['_', '%'], ['\_', '\%'], $table) . "'");
 
         return $res && $xoopsDB->getRowsNum($res) > 0;
     }
@@ -175,6 +186,49 @@ class Update
         }
         if (!self::hasColumn('nkfish_tab_item', 'thumb_tries')) {
             $sql = 'ALTER TABLE `' . $table . "` ADD `thumb_tries` tinyint(3) unsigned NOT NULL DEFAULT 0 COMMENT '截圖已請求次數'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 缺 like 表、stat 表或項目 like_count 欄任一時回傳 true */
+    public static function chk_7(): bool
+    {
+        return !self::hasTable('nkfish_tab_like') || !self::hasTable('nkfish_tab_stat') || !self::hasColumn('nkfish_tab_item', 'like_count');
+    }
+
+    /** 補 like 表、stat 表與項目 like_count 欄（既有項目為 0）；逐項先查再建，可重複執行。成功回 true */
+    public static function go_7($module = null): bool
+    {
+        global $xoopsDB;
+        if (!self::hasTable('nkfish_tab_like')) {
+            $sql = 'CREATE TABLE `' . $xoopsDB->prefix('nkfish_tab_like') . "` (
+  `item_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '項目編號',
+  `voter` varchar(40) NOT NULL DEFAULT '' COMMENT '按讚者身分（登入者帳號或訪客 cookie）',
+  `create_time` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '按讚時間',
+  PRIMARY KEY (`item_id`, `voter`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasTable('nkfish_tab_stat')) {
+            $sql = 'CREATE TABLE `' . $xoopsDB->prefix('nkfish_tab_stat') . "` (
+  `stat_date` date NOT NULL COMMENT '統計日期',
+  `kind` varchar(5) NOT NULL DEFAULT '' COMMENT '對象種類：zone／tab／item',
+  `target_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '對象編號',
+  `hits` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '當日點擊合計',
+  PRIMARY KEY (`stat_date`, `kind`, `target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasColumn('nkfish_tab_item', 'like_count')) {
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_item') . "` ADD `like_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '讚數'";
             if (!$xoopsDB->queryF($sql)) {
                 return false;
             }
