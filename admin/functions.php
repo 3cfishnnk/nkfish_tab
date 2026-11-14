@@ -176,3 +176,19 @@ function nkfish_tab_editor_render_preview(array $view, bool $editor = true): str
         . $tpl->fetch('db:nkfish_tab_op_zone_groups.tpl')
         . '</div></div>';
 }
+
+// 存檔成功後的導向訊息：縮圖處理異常時附在「已儲存」之後，讓管理者看得到
+function nkfish_tab_item_saved_message(string $thumb): string
+{
+    if ($thumb === 'capture_failed') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_CAPTURE_FAILED;
+    }
+    if ($thumb === 'waiting') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_WAITING_SAVED;
+    }
+    if ($thumb === 'manual_failed') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_MANUAL_FAILED;
+    }
+
+    return _AM_NKFISH_TAB_SAVED;
+}

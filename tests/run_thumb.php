@@ -569,12 +569,36 @@ $r = Thumb::capture($pg);
 check('shot after page 404', true, $r['ok'] && !$r['waiting']);
 $rmName($r);
 
-// 私人位址：不送 s.wordpress.com
+// 規格值情境：std.tn.edu.tw/sis/ 沒有 og/twitter、只有 <link rel=icon href=/fav.ico>，截圖服務回 JPEG → 存截圖、/fav.ico 從未被請求
+$dnsMap['std.tn.edu.tw'] = ['93.184.216.40'];
+$sisUrl = 'https://std.tn.edu.tw/sis/';
+$table = [
+    'std.tn.edu.tw/sis/' => ['status' => 200, 'body' => $html('<link rel="icon" href="/fav.ico">')],
+    $shotKey($sisUrl) => ['status' => 200, 'body' => $jpgShot],
+    'std.tn.edu.tw/fav.ico' => ['status' => 200, 'body' => $png1],
+];
+$resetCalls();
+$r = Thumb::capture($sisUrl);
+check('spec sis: ok, auto screenshot, not waiting', [true, false, 1], [$r['ok'], $r['waiting'], $r['tries']]);
+check('spec sis: stored file is the screenshot', true, !empty($r['name']) && is_file(Storage::thumbDir() . '/' . $r['name'])
+    && (!$hasGd || pathinfo($r['name'], PATHINFO_EXTENSION) === 'jpg'));
+check('spec sis: one mshots request', 1, count($shotCalls()));
+check('spec sis: /fav.ico never requested', false, (bool) array_filter($calls, function ($c) {
+    return substr(parse_url($c['url'], PHP_URL_PATH) ?: '', -8) === '/fav.ico';
+}));
+$rmName($r);
+// fetcher 介面拿不到標頭，改驗證：常數含 ThumbFetcher，且真實抓取器（fetchReal，截圖與一般請求共用）送出的就是這個常數
+check('spec sis: USER_AGENT contains ThumbFetcher', true, strpos(Thumb::USER_AGENT, 'ThumbFetcher') !== false);
+$thumbSrc = (string) file_get_contents(dirname(__DIR__) . '/class/Thumb.php');
+check('spec sis: fetchReal sends self::USER_AGENT header', true, (bool) preg_match('/User-Agent:\s*"\s*\.\s*self::USER_AGENT/', $thumbSrc));
+
+// 私人位址（規格值 http://192.168.1.10/intranet/）：不送 s.wordpress.com
 $table = [];
 $resetCalls();
-$r = Thumb::capture('http://192.168.1.10/');
+$r = Thumb::capture('http://192.168.1.10/intranet/');
 check('shot private ip: fails', [false, 'blocked_address', false, 0], [$r['ok'], $r['reason'], $r['waiting'], $r['tries']]);
 check('shot private ip: no mshots request', 0, count($shotCalls()));
+check('shot private ip: nothing fetched at all', 0, count($calls));
 $resetCalls();
 Thumb::capture('http://internal.example/');
 check('shot private dns: nothing fetched at all', 0, count($calls));

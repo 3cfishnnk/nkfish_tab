@@ -51,6 +51,7 @@ final class Item
 
     const THUMB_MAX = 2097152; // 手動上傳縮圖上限 2 MB
     const THUMB_EXT = ['jpg', 'png', 'gif', 'webp', 'ico'];
+    const RETRY_MIN_REMAIN = 0.5; // 補抓預算剩不到這些秒就不開始下一筆
     const SHOT_MAX_TRIES = 6;   // 截圖請求次數上限
     const SHOT_MAX_AGE = 86400; // 等待超過幾秒就放棄
 
@@ -204,8 +205,9 @@ final class Item
      * 查無項目或沒在等待回 ''。呼叫端須自行確認管理者身分與範圍（專區／頁籤）。
      * 放棄條件：已 6 次請求、超過 24 小時、偏好關閉、連結主機沒過位址檢查、非連結項目、手動縮圖（絕不覆蓋）。
      * 其他失敗原因（not_image、timeout、403 等）視同還沒好：次數 +1 維持 waiting，累計到 6 次自然放棄。
+     * $budgetSeconds 有給時，這次截圖請求的時限被截到該秒數內（見 Thumb::screenshot）；thumb_retry 不給。
      */
-    public static function retryOne(int $id): string
+    public static function retryOne(int $id, ?float $budgetSeconds = null): string
     {
         $db = $GLOBALS['xoopsDB'];
         $res = $db->queryF('SELECT `type`, `url`, `thumb_name`, `thumb_source`, `thumb_wait`, `thumb_tries` FROM `' . self::table('item') . '` WHERE `item_id` = ' . (int) $id);
@@ -221,7 +223,7 @@ final class Item
 
             return 'gave_up';
         }
-        $s = Thumb::screenshot($url, false);
+        $s = Thumb::screenshot($url, false, $budgetSeconds);
         if ($s['ok'] && self::setThumbColumns($id, (string) $s['name'], 'auto')) {
             self::deleteThumb((string) $r['thumb_name']);
 
@@ -254,10 +256,11 @@ final class Item
         }
         $start = microtime(true);
         foreach ($ids as $id) {
-            if (microtime(true) - $start >= $budgetSeconds) {
-                break;
+            $remain = $budgetSeconds - (microtime(true) - $start);
+            if ($remain < self::RETRY_MIN_REMAIN) {
+                break; // 預算用完或不足以開始下一筆
             }
-            $st = self::retryOne($id);
+            $st = self::retryOne($id, $remain);
             if ($st !== '') {
                 $out[$id] = $st;
             }

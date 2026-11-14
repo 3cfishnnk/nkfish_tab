@@ -383,6 +383,8 @@ final class Thumb
     const SHOT_MAX_RETRIES = 3;  // 安全上限：單次最多重試次數
 
     private static $deadline = 0.0;
+    /** true 時單次連線逾時直接取剩餘時間（可小於 1 秒），不做「至少 1 秒」的進位；僅 screenshot 帶預算時使用 */
+    private static $strictTimeout = false;
 
     /** 外部截圖偏好是否開啟（補抓等呼叫端用） */
     public static function shotOn(): bool
@@ -403,6 +405,7 @@ final class Thumb
      */
     public static function capture(string $url, bool $waitForShot = true): array
     {
+        self::$strictTimeout = false;
         self::$deadline = microtime(true) + self::TOTAL_TIMEOUT;
         $url = trim($url);
         $title = '';
@@ -484,10 +487,16 @@ final class Thumb
      * 只做外部截圖：回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'tries'=>int]。
      * reason 可為 shot_pending（產生中）或 get／存檔的原因（blocked_address、timeout、too_large、not_image、write_failed…）。
      * $wait 為 true 時產生中會等 4 秒重試（總時限 15 秒內）；不檢查偏好與連結主機（由呼叫端負責）。
+     * $budgetSeconds 有給時，這次的總時限取 min(15, 預算)，且單次連線逾時不超過剩餘時間（預算 <= 0 直接回 timeout、不發請求）。
      */
-    public static function screenshot(string $url, bool $wait): array
+    public static function screenshot(string $url, bool $wait, ?float $budgetSeconds = null): array
     {
-        self::$deadline = microtime(true) + self::TOTAL_TIMEOUT;
+        $total = (float) self::TOTAL_TIMEOUT;
+        self::$strictTimeout = $budgetSeconds !== null;
+        if ($budgetSeconds !== null) {
+            $total = min($total, $budgetSeconds);
+        }
+        self::$deadline = microtime(true) + $total;
         return self::shotRun(trim($url), $wait);
     }
 
@@ -601,7 +610,8 @@ final class Thumb
                 . (isset($p['query']) ? '?' . $p['query'] : '');
 
             $fetch = self::$fetcher ?? [self::class, 'fetchReal'];
-            $res = $fetch($connect, $pinned, $hostHeader, $maxBytes, min(self::REQUEST_TIMEOUT, max(1, (int) ceil($remain))), $host);
+            $timeout = self::$strictTimeout ? min((float) self::REQUEST_TIMEOUT, $remain) : min(self::REQUEST_TIMEOUT, max(1, (int) ceil($remain)));
+            $res = $fetch($connect, $pinned, $hostHeader, $maxBytes, $timeout, $host);
             if (!empty($res['timed_out']) || microtime(true) >= self::$deadline) {
                 return $bad('timeout');
             }
@@ -665,7 +675,7 @@ final class Thumb
     }
 
     /** 預設實作：PHP 串流連到已檢查的 IP，送原主機的 Host 標頭，不跟轉址 */
-    public static function fetchReal(string $connectUrl, string $pinnedIp, string $hostHeader, int $maxBytes, int $timeout = 5, string $peerName = ''): array
+    public static function fetchReal(string $connectUrl, string $pinnedIp, string $hostHeader, int $maxBytes, $timeout = 5, string $peerName = ''): array
     {
         $out = ['status' => 0, 'headers' => [], 'body' => '', 'timed_out' => false, 'too_large' => false];
         if ($peerName === '') {
@@ -694,7 +704,7 @@ final class Thumb
             $out['timed_out'] = (microtime(true) - $start) >= $timeout;
             return $out;
         }
-        stream_set_timeout($fp, $timeout);
+        stream_set_timeout($fp, (int) floor($timeout), (int) (fmod((float) $timeout, 1.0) * 1000000));
         $meta = stream_get_meta_data($fp);
         foreach ((array) ($meta['wrapper_data'] ?? []) as $line) {
             if (!is_string($line)) {
