@@ -54,6 +54,7 @@ final class Item
     const RETRY_MIN_REMAIN = 0.5; // 補抓預算剩不到這些秒就不開始下一筆
     const SHOT_MAX_TRIES = 6;   // 截圖請求次數上限
     const SHOT_MAX_AGE = 86400; // 等待超過幾秒就放棄
+    const RETRY_SPACING = 10;   // 已請求 n 次，須等到 thumb_wait + n * 這些秒才可再請求
 
     /** display_style 空字串視為 text */
     private static function styleOf(array $in): string
@@ -223,6 +224,10 @@ final class Item
 
             return 'gave_up';
         }
+        // 最短間隔：已請求 n 次要等到 thumb_wait + n * RETRY_SPACING 才再請求；未到不發請求、不加次數
+        if (time() < (int) $r['thumb_wait'] + (int) $r['thumb_tries'] * self::RETRY_SPACING) {
+            return 'waiting';
+        }
         $s = Thumb::screenshot($url, false, $budgetSeconds);
         if ($s['ok'] && self::setThumbColumns($id, (string) $s['name'], 'auto')) {
             self::deleteThumb((string) $r['thumb_name']);
@@ -301,6 +306,10 @@ final class Item
             self::deleteThumb($oldName);
 
             return 'manual';
+        }
+        // 存檔後不是連結（例如連結改成檔案）：等待標記一律清掉
+        if ((string) ($in['type'] ?? '') !== 'link') {
+            self::clearThumbWait($id);
         }
         $plan = self::thumbPlan($cur, $in, false, $recapture, $remove);
         if ($plan === 'clear') {
@@ -507,6 +516,7 @@ final class Item
                 'thumb_name' => (string) ($r['thumb_name'] ?? ''),
                 'thumb_source' => (string) ($r['thumb_source'] ?? ''),
                 'thumb_wait' => (int) ($r['thumb_wait'] ?? 0),
+                'like_count' => max(0, (int) ($r['like_count'] ?? 0)),
             ];
         }
 

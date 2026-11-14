@@ -757,7 +757,12 @@
       panel.classList.remove('is-open');
       panel.innerHTML = '';
       qsa(previewArea, '.ntbe-selected').forEach(function (e) { e.classList.remove('ntbe-selected'); });
-      if (c.dirty && opts.restore !== false) { restorePreview(); }
+      if (c.dirty && opts.restore !== false) {
+        restorePreview();
+      } else if (editor.previewStale && opts.restore !== false) {
+        restorePreview(); // 面板開著時背景補抓到了截圖：關閉後補上最新預覽
+      }
+      editor.previewStale = false;
       if (!opts.noFocus) {
         var el = previewEl(c.itemId);
         var a = el ? (qs(el, 'a') || el) : null;
@@ -765,6 +770,7 @@
       }
     }
     editor.closePanel = closePanel;
+    editor.isPanelOpen = function () { return !!cur; };
 
     // ---- 草稿預覽 ----
     function draftFields(form) {
@@ -1315,7 +1321,8 @@
             if (st === 'captured') { captured = true; }
           });
           if (captured && parseInt(tabKey, 10) === editor.state.tabId && typeof res.data.html === 'string') {
-            editor.setPreview(res.data.html);
+            // 編輯面板開著時預覽可能是草稿：不蓋掉，只記待更新，面板關閉時再取回
+            if (editor.isPanelOpen && editor.isPanelOpen()) { editor.previewStale = true; } else { editor.setPreview(res.data.html); }
           }
         }
         ids.forEach(function (id) { if (w[id] !== undefined && w[id] >= THUMB_RETRY_MAX) { delete w[id]; } });

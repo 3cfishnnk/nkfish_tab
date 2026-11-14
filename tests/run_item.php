@@ -328,6 +328,11 @@ $id6 = $newRow($mkRow(''));
 $code = Item::applyThumb($id6, null, $inFor('https://a.example/'), null, false, false);
 check('截圖產生中且無小圖示：waiting、有等待標記、無縮圖', ['waiting', true, ''], [$code, $fakeDb->rows[$id6]['thumb_wait'] > 0, $fakeDb->rows[$id6]['thumb_name']]);
 
+// 清除 5：等待中的連結改成檔案（沒有縮圖）：兩欄為 0
+$id8 = $newRow($mkRow('https://a.example/', '', '', 1700000000, 3));
+$code = Item::applyThumb($id8, $fakeDb->rows[$id8], ['type' => 'file', 'url' => '', 'display_style' => 'text'], null, false, false);
+check('清除（連結改檔案、無縮圖）：none、兩欄 0', ['none', 0, 0], [$code, $fakeDb->rows[$id8]['thumb_wait'], $fakeDb->rows[$id8]['thumb_tries']]);
+
 // 清除 4：刪除項目（整列刪除，標記隨列消失）
 $id7 = $newRow($mkRow('https://a.example/', '', '', 1700000000, 2));
 check('刪除前有等待標記', 1700000000, $fakeDb->rows[$id7]['thumb_wait']);

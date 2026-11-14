@@ -75,9 +75,7 @@ final class EditorApi
         }
         $isHtml = ((string) ($tab['content_type'] ?? 'items')) === 'html';
         $items = [];
-        $likeCounts = $isHtml ? [] : self::likeCounts($tabId);
         foreach ($isHtml ? [] : Front::orderBySort(Item::all($tabId), 'item_id') as $row) {
-            $row['like_count'] = $likeCounts[(int) $row['item_id']] ?? 0;
             if (isset($override[$row['item_id']])) {
                 $row = array_merge($row, $override[$row['item_id']]);
             }
@@ -99,22 +97,6 @@ final class EditorApi
             'content_type' => $isHtml ? 'html' : 'items',
             'html_content' => $isHtml ? (string) ($tab['html_content'] ?? '') : '',
         ];
-    }
-
-    /** 預覽用：某頁籤各項目的讚數（item_id => like_count）。只讀；查不到回空陣列（預覽的愛心顯示 0） */
-    private static function likeCounts(int $tabId): array
-    {
-        $db = $GLOBALS['xoopsDB'] ?? null;
-        if (!is_object($db)) {
-            return [];
-        }
-        $res = $db->query('SELECT `item_id`, `like_count` FROM `' . $db->prefix('nkfish_tab_item') . '` WHERE `tab_id` = ' . (int) $tabId);
-        $out = [];
-        while ($res && false !== ($r = $db->fetchArray($res))) {
-            $out[(int) $r['item_id']] = max(0, (int) $r['like_count']);
-        }
-
-        return $out;
     }
 
     /** HTML 頁籤的編輯頁籤內容連結（相對於 admin/） */
@@ -527,9 +509,15 @@ final class EditorApi
         return Editor::response(true, ['item_id' => (int) $r['id'], 'thumb' => (string) $r['thumb']]);
     }
 
+    const THUMB_RETRY_BUDGET = 20.0; // thumb_retry 一次請求的總預算（秒）
+
+    /** @var float|null 測試用：覆寫總預算（null＝用常數） */
+    public static $thumbRetryBudget = null;
+
     /**
      * 補抓等待中的截圖（視覺編排頁定時呼叫）。參數 tab_id、item_ids[]（最多 10 個，超過整筆拒絕 too_many_ids）。
      * 只處理屬於該頁籤的項目；不在該頁籤、不存在或沒在等待的 id 直接忽略（不出現在 results）。
+     * 總預算 THUMB_RETRY_BUDGET 秒；預算用完後未處理到的等待中項目回 waiting（不發請求）。
      * 回 results：item_id => captured|waiting|gave_up，並附更新後預覽 HTML。權限與 token 由端點守門統一檢查。
      */
     private static function opThumbRetry(array $post, array $ctx): array
@@ -550,12 +538,22 @@ final class EditorApi
             return Editor::response(false, [], '一次最多補抓 10 個項目', ['too_many_ids']);
         }
         $results = [];
+        $budget = self::$thumbRetryBudget ?? self::THUMB_RETRY_BUDGET;
+        $start = microtime(true);
         foreach ($ids as $id) {
             $row = Item::find($id);
             if (!$row || (int) $row['tab_id'] !== $tabId) {
                 continue;
             }
-            $st = Item::retryOne($id);
+            $remain = $budget - (microtime(true) - $start);
+            if ($remain < Item::RETRY_MIN_REMAIN) {
+                // 總時限用完：不再發請求，但仍回 waiting 讓前端繼續追蹤
+                if ((int) ($row['thumb_wait'] ?? 0) > 0) {
+                    $results[$id] = 'waiting';
+                }
+                continue;
+            }
+            $st = Item::retryOne($id, $remain);
             if ($st !== '') {
                 $results[$id] = $st;
             }
