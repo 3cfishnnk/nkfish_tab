@@ -54,6 +54,33 @@ function nkfish_tab_zone_page_data(int $zoneId, int $tabId, string $flash, strin
         }
     }
 
+    // 愛心：只對「通過關卡、會輸出」的 card／image_card 項目一次查出目前身分已按讚者（未通過頁籤的項目在 tabsWithItems 就已丟掉）
+    $likeIds = [];
+    foreach ($tabs as $t) {
+        foreach ($t['groups'] as $g) {
+            if (in_array($g['style'], ['card', 'image_card'], true)) {
+                foreach ($g['items'] as $i) {
+                    $likeIds[] = (int) $i['item_id'];
+                }
+            }
+        }
+    }
+    $likeToken = '';
+    if ($likeIds) {
+        $likeToken = \XoopsModules\Nkfish_tab\Like::token();
+        $likedSet = array_flip(\XoopsModules\Nkfish_tab\Like::likedIds($likeIds, \XoopsModules\Nkfish_tab\Like::voter(false)));
+        foreach ($tabs as $k => $t) {
+            foreach ($t['groups'] as $gk => $g) {
+                if (!in_array($g['style'], ['card', 'image_card'], true)) {
+                    continue;
+                }
+                foreach ($g['items'] as $ik => $i) {
+                    $tabs[$k]['groups'][$gk]['items'][$ik]['liked'] = isset($likedSet[(int) $i['item_id']]) ? 1 : 0;
+                }
+            }
+        }
+    }
+
     return [
         'zone' => $zone,
         'xoops_pagetitle' => htmlspecialchars($zone['title'], ENT_QUOTES) . ('' !== $moduleName ? ' - ' . htmlspecialchars($moduleName, ENT_QUOTES) : ''),
@@ -63,5 +90,7 @@ function nkfish_tab_zone_page_data(int $zoneId, int $tabId, string $flash, strin
         'tabs' => $tabs,
         'active_tab' => $activeTab,
         'standalone' => 'page' === $returnTo ? 1 : 0,
+        'like_token' => $likeToken,
+        'like_api' => XOOPS_URL . '/modules/nkfish_tab/api.php',
     ];
 }

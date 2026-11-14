@@ -75,7 +75,9 @@ final class EditorApi
         }
         $isHtml = ((string) ($tab['content_type'] ?? 'items')) === 'html';
         $items = [];
+        $likeCounts = $isHtml ? [] : self::likeCounts($tabId);
         foreach ($isHtml ? [] : Front::orderBySort(Item::all($tabId), 'item_id') as $row) {
+            $row['like_count'] = $likeCounts[(int) $row['item_id']] ?? 0;
             if (isset($override[$row['item_id']])) {
                 $row = array_merge($row, $override[$row['item_id']]);
             }
@@ -97,6 +99,22 @@ final class EditorApi
             'content_type' => $isHtml ? 'html' : 'items',
             'html_content' => $isHtml ? (string) ($tab['html_content'] ?? '') : '',
         ];
+    }
+
+    /** 預覽用：某頁籤各項目的讚數（item_id => like_count）。只讀；查不到回空陣列（預覽的愛心顯示 0） */
+    private static function likeCounts(int $tabId): array
+    {
+        $db = $GLOBALS['xoopsDB'] ?? null;
+        if (!is_object($db)) {
+            return [];
+        }
+        $res = $db->query('SELECT `item_id`, `like_count` FROM `' . $db->prefix('nkfish_tab_item') . '` WHERE `tab_id` = ' . (int) $tabId);
+        $out = [];
+        while ($res && false !== ($r = $db->fetchArray($res))) {
+            $out[(int) $r['item_id']] = max(0, (int) $r['like_count']);
+        }
+
+        return $out;
     }
 
     /** HTML 頁籤的編輯頁籤內容連結（相對於 admin/） */
@@ -180,7 +198,7 @@ final class EditorApi
                     if ($style === 'button') {
                         $out .= '<a class="ntb-bt ntb-item-' . $e($i['type']) . ' ntb-c-' . $e($i['color'] !== '' ? $i['color'] : 'blue') . '" href="' . $e($i['href']) . '"' . $attr($i) . '>' . $e($i['title']) . '</a>';
                     } else {
-                        $out .= '<div class="ntb-card ntb-card-' . $e($style) . ' ntb-item-' . $e($i['type']) . ($i['color'] !== '' ? ' ntb-c-' . $e($i['color']) : '') . '"' . $attr($i) . '><div class="ntb-card-body"><div class="ntb-card-title"><a class="ntb-item-link ntb-card-link" href="' . $e($i['href']) . '">' . $e($i['title']) . '</a></div></div></div>';
+                        $out .= '<div class="ntb-card ntb-card-' . $e($style) . ' ntb-item-' . $e($i['type']) . ($i['color'] !== '' ? ' ntb-c-' . $e($i['color']) : '') . '"' . $attr($i) . '><div class="ntb-card-body"><div class="ntb-card-title"><a class="ntb-item-link ntb-card-link" href="' . $e($i['href']) . '">' . $e($i['title']) . '</a></div><div class="ntb-card-foot"><button type="button" class="ntb-like" aria-pressed="false" disabled><span class="ntb-like-count">' . (int) ($i['like_count'] ?? 0) . '</span></button></div></div></div>';
                     }
                 }
                 $out .= '</div>';

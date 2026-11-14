@@ -47,7 +47,7 @@ final class Front
         if (!$tabs) {
             return [];
         }
-        $items = self::fetchAll('SELECT i.`item_id`, i.`tab_id`, i.`type`, i.`title`, i.`description`, i.`url`, i.`orig_name`, i.`file_size`, i.`sort`, i.`new_window`, i.`display_style`, i.`color`, i.`recommender`, i.`thumb_name` FROM `' . $itemT . '` i INNER JOIN `' . $tabT . '` t ON t.`tab_id` = i.`tab_id` WHERE t.`zone_id` = ' . $zoneId . ' AND t.`enabled` = 1 AND i.`enabled` = 1 ORDER BY i.`sort`, i.`item_id`');
+        $items = self::fetchAll('SELECT i.`item_id`, i.`tab_id`, i.`type`, i.`title`, i.`description`, i.`url`, i.`orig_name`, i.`file_size`, i.`sort`, i.`new_window`, i.`display_style`, i.`color`, i.`recommender`, i.`thumb_name`, i.`like_count` FROM `' . $itemT . '` i INNER JOIN `' . $tabT . '` t ON t.`tab_id` = i.`tab_id` WHERE t.`zone_id` = ' . $zoneId . ' AND t.`enabled` = 1 AND i.`enabled` = 1 ORDER BY i.`sort`, i.`item_id`');
 
         $locked = [];
         foreach ($tabs as $t) {
@@ -150,6 +150,8 @@ final class Front
             'href' => $href,
             'is_link' => $href !== '' ? 1 : 0,
             'blank' => ($validUrl !== '' && $newWindow) ? 1 : 0,
+            'like_count' => max(0, (int) ($row['like_count'] ?? 0)),
+            'liked' => 0,
         ];
     }
 

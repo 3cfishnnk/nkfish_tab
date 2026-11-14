@@ -258,6 +258,19 @@ a.ntb-tile:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: curre
 .ntb-html td, .ntb-html th { border: 1px solid #dee2e6; padding: 6px 10px; }
 .ntb-html th { background: #f8f9fa; }
 
+/* 卡片愛心（card／image_card）：未按為外框、已按為實心；放在卡片右下角，按鈕在連結之外，並蓋過整卡連結的覆蓋層 */
+.ntb-card-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ntb-like { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 2px 10px; font: inherit; font-size: .9rem; line-height: 1.5; color: #c2255c; background: #fff; border: 1px solid #e599b5; border-radius: 999px; cursor: pointer; }
+.ntb-like .ntb-like-icon { flex: 0 0 auto; fill: none; }
+.ntb-like:hover { background: #fff0f6; border-color: #c2255c; }
+.ntb-like:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
+.ntb-like[aria-pressed="true"] { background: #fff0f6; border-color: #c2255c; }
+.ntb-like[aria-pressed="true"] .ntb-like-icon { fill: currentColor; }
+.ntb-like.is-busy { opacity: .6; cursor: progress; }
+.ntb-like:disabled, .ntb-like:disabled:hover { cursor: default; opacity: .75; background: #fff; border-color: #e599b5; }
+.ntb-like:disabled[aria-pressed="true"] { background: #fff0f6; border-color: #c2255c; }
+.ntb-like-notice { position: relative; z-index: 2; font-size: .85rem; color: #b02a37; }
+
 /* ===== 獨立專區頁（page.php，無佈景）：補上沒有佈景 Bootstrap 時樣板用到的基本樣式，只作用在 .ntb-standalone 底下 ===== */
 body.ntb-standalone {
   margin: 0; padding: 16px 0 32px; background: #fff; color: #212529;

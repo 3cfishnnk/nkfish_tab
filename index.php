@@ -109,4 +109,5 @@ $xoopsTpl->assign('now_op', $op);
 $xoopsTpl->assign('action_file', 'index.php');
 $xoopsTpl->assign('is_module_admin', $is_module_admin);
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/nkfish_tab/css/module.css?v=' . (int) @filemtime(__DIR__ . '/css/module.css'));
+$xoTheme->addScript(XOOPS_URL . '/modules/nkfish_tab/js/front.js?v=' . (int) @filemtime(__DIR__ . '/js/front.js'));
 require_once XOOPS_ROOT_PATH . '/footer.php';

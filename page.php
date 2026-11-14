@@ -29,4 +29,5 @@ $tpl->assign($pageData);
 $tpl->assign('standalone', 1);
 $tpl->assign('charset', 'UTF-8');
 $tpl->assign('module_css_url', XOOPS_URL . '/modules/nkfish_tab/css/module.css?v=' . (int) @filemtime(__DIR__ . '/css/module.css'));
+$tpl->assign('front_js_url', XOOPS_URL . '/modules/nkfish_tab/js/front.js?v=' . (int) @filemtime(__DIR__ . '/js/front.js'));
 echo $tpl->fetch('db:nkfish_tab_page.tpl');
