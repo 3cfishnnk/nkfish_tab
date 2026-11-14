@@ -244,6 +244,7 @@ final class EditorApi
             'thumb_url' => self::prefix((string) $v['thumb_url'], (string) ($ctx['base'] ?? '')),
             'has_thumb' => (string) $row['thumb_name'] !== '' ? 1 : 0,
             'thumb_source' => (string) $row['thumb_source'],
+            'thumb_waiting' => (int) ($row['thumb_wait'] ?? 0) > 0,
         ];
 
         return Editor::response(true, ['item' => $item]);

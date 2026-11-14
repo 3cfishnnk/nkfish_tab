@@ -245,3 +245,5 @@ define('_AM_NKFISH_TAB_EDITOR_HTML_EMPTY', 'This tab has no content yet');
 define('_AM_NKFISH_TAB_EDITOR_HTML_NO_FILE', 'Files cannot be dropped on an HTML page tab');
 define('_AM_NKFISH_TAB_ERR_TAB_IS_HTML', 'This tab is an HTML page; items cannot be added.');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE', 'HTMLPurifier was not found on this site, so HTML content cannot be saved.');
+define('_AM_NKFISH_TAB_THUMB_WAITING', 'Screenshot being generated');
+define('_AM_NKFISH_TAB_THUMB_WAITING_SAVED', 'The site screenshot is being generated and will be added automatically later');

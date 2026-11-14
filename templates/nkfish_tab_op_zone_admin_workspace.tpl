@@ -122,7 +122,7 @@
                                 <td><input type="number" name="sort[<{$i.item_id}>]" aria-label="<{$smarty.const._AM_NKFISH_TAB_ARIA_SORT|replace:'%s':$i.title|escape}>" value="<{$i.sort|default:0}>" min="0" max="32767" class="form-control" style="width:6em"></td>
                                 <td><input type="checkbox" name="enabled[]" aria-label="<{$smarty.const._AM_NKFISH_TAB_ARIA_ENABLED|replace:'%s':$i.title|escape}>" value="<{$i.item_id}>"<{if $i.enabled}> checked<{/if}>></td>
                                 <td><{if $i.type == 'file'}><{$smarty.const._AM_NKFISH_TAB_ITEM_TYPE_FILE}><{else}><{$smarty.const._AM_NKFISH_TAB_ITEM_TYPE_LINK}><{/if}></td>
-                                <td class="ntb-ws-item-title"><{$i.title|escape}></td>
+                                <td class="ntb-ws-item-title"><{$i.title|escape}><{if $i.thumb_wait|default:0 > 0}> <span class="ntb-ws-thumb-wait badge bg-info text-dark"><{$smarty.const._AM_NKFISH_TAB_THUMB_WAITING}></span><{/if}></td>
                                 <td>
                                     <{if $i.type == 'file'}>
                                         <{$i.orig_name|escape}><{if $i.file_size_text}>（<{$i.file_size_text|escape}>）<{/if}>

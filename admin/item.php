@@ -138,6 +138,9 @@ function nkfish_tab_item_saved_message(string $thumb): string
     if ($thumb === 'capture_failed') {
         return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_CAPTURE_FAILED;
     }
+    if ($thumb === 'waiting') {
+        return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_WAITING_SAVED;
+    }
     if ($thumb === 'manual_failed') {
         return _AM_NKFISH_TAB_SAVED . _AM_NKFISH_TAB_THUMB_MANUAL_FAILED;
     }
@@ -175,6 +178,7 @@ switch ($op) {
             'recommender' => (string) ($itemRow['recommender'] ?? ''),
             'thumb_name' => (string) ($itemRow['thumb_name'] ?? ''),
             'thumb_source' => (string) ($itemRow['thumb_source'] ?? ''),
+            'thumb_wait' => (int) ($itemRow['thumb_wait'] ?? 0),
         ], $item_id, []);
         break;
 
@@ -210,6 +214,7 @@ switch ($op) {
         if ($cur) {
             $in['thumb_name'] = (string) ($cur['thumb_name'] ?? '');
             $in['thumb_source'] = (string) ($cur['thumb_source'] ?? '');
+            $in['thumb_wait'] = (int) ($cur['thumb_wait'] ?? 0);
         }
         $now_op = 'item_admin_form';
         nkfish_tab_item_form($tabRow, $zoneRow, $in, $item_id, $r['errors']);

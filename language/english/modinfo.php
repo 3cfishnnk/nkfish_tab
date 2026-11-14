@@ -15,3 +15,5 @@ define('_MI_NKFISH_TAB_ADMENU2', 'Visual editor');
 define('_MI_NKFISH_TAB_ADMENU2_DESC', 'Switch tabs, preview and arrange items on one page');
 define('_MI_NKFISH_TAB_HTML_EDITOR', 'Editor for HTML tabs');
 define('_MI_NKFISH_TAB_HTML_EDITOR_DESC', 'WYSIWYG editor used in the admin when editing a tab of type HTML page (the list comes from the editors installed on this site).');
+define('_MI_NKFISH_TAB_SHOT_ENABLED', 'Use the external screenshot service');
+define('_MI_NKFISH_TAB_SHOT_ENABLED_DESC', 'Link URLs are sent to the WordPress screenshot service (s.wordpress.com) to produce page screenshots. Choose No to stop all requests; existing thumbnails stay unchanged. Private addresses (such as school intranet sites) are never sent.');

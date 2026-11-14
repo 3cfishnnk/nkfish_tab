@@ -503,6 +503,7 @@ final class Item
                 'recommender' => (string) ($r['recommender'] ?? ''),
                 'thumb_name' => (string) ($r['thumb_name'] ?? ''),
                 'thumb_source' => (string) ($r['thumb_source'] ?? ''),
+                'thumb_wait' => (int) ($r['thumb_wait'] ?? 0),
             ];
         }
 

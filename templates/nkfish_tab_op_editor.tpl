@@ -157,6 +157,7 @@
                         <img class="ntbe-thumb-img" alt="<{$smarty.const._AM_NKFISH_TAB_EDITOR_THUMB_ALT|escape}>" hidden>
                         <div class="ntbe-thumb-source"></div>
                         <div class="ntbe-thumb-none"><{$smarty.const._AM_NKFISH_TAB_ITEM_THUMB_NONE}></div>
+                        <div class="ntbe-thumb-wait" hidden><{$smarty.const._AM_NKFISH_TAB_THUMB_WAITING}></div>
                     </div>
                     <label for="ntbe-f-thumb_file"><{$smarty.const._AM_NKFISH_TAB_ITEM_THUMB_UPLOAD}></label>
                     <input type="file" id="ntbe-f-thumb_file" name="thumb_file" accept="image/jpeg,image/png,image/gif,image/webp">

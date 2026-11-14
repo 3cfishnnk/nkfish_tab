@@ -89,6 +89,9 @@
         <{else}>
             <div class="form-text mb-2"><{$smarty.const._AM_NKFISH_TAB_ITEM_THUMB_NONE}></div>
         <{/if}>
+        <{if $item_id > 0 && $item.thumb_wait|default:0 > 0}>
+            <div class="form-text mb-2 ntb-thumb-wait" id="item_thumb_wait"><{$smarty.const._AM_NKFISH_TAB_THUMB_WAITING}></div>
+        <{/if}>
         <div class="mb-2">
             <label class="form-label" for="item_thumb"><{$smarty.const._AM_NKFISH_TAB_ITEM_THUMB_UPLOAD}></label>
             <input type="file" class="form-control" id="item_thumb" name="thumb_file" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="item_thumb_help">

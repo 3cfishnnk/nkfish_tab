@@ -134,6 +134,16 @@ $modversion['config'][] = [
     'options' => $nkfishTabEditorOptions,
 ];
 
+//---偏好設定（外部截圖服務）---//
+$modversion['config'][] = [
+    'name' => 'shot_enabled',
+    'title' => '_MI_NKFISH_TAB_SHOT_ENABLED',
+    'description' => '_MI_NKFISH_TAB_SHOT_ENABLED_DESC',
+    'formtype' => 'yesno',
+    'valuetype' => 'int',
+    'default' => 1,
+];
+
 //---評論（範例，需要時取消註解）---//
 // $modversion['hasComments'] = 1;
 // $modversion['comments'][] = ['pageName' => '單一頁面.php', 'itemName' => '主編號'];

@@ -907,6 +907,7 @@
       }
       qs(form, '.ntbe-thumb-source').textContent = item.thumb_source === 'manual' ? attr('thumb-manual') : (item.thumb_source === 'auto' ? attr('thumb-auto') : '');
       qs(form, '.ntbe-thumb-none').hidden = !!item.thumb_url;
+      qs(form, '.ntbe-thumb-wait').hidden = !item.thumb_waiting;
       qs(form, '.ntbe-thumb-remove').hidden = !item.has_thumb;
       var loading = qs(panel, '.ntbe-panel-loading');
       if (loading) { loading.hidden = true; }

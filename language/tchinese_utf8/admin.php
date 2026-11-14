@@ -247,3 +247,5 @@ define('_AM_NKFISH_TAB_EDITOR_HTML_EMPTY', '此頁籤尚無內容');
 define('_AM_NKFISH_TAB_EDITOR_HTML_NO_FILE', 'HTML 頁面頁籤不能放檔案');
 define('_AM_NKFISH_TAB_ERR_TAB_IS_HTML', '此頁籤為 HTML 頁面，不能加入項目');
 define('_AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE', '網站找不到 HTML 過濾元件（HTMLPurifier），無法儲存 HTML 內容');
+define('_AM_NKFISH_TAB_THUMB_WAITING', '截圖產生中');
+define('_AM_NKFISH_TAB_THUMB_WAITING_SAVED', '網站截圖產生中，稍後會自動補上');
