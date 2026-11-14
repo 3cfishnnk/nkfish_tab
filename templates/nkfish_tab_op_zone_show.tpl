@@ -7,7 +7,7 @@
 
 <{if $can_view}>
     <{if $tabs}>
-    <div class="ntb-tabs<{if $zone.tab_style|default:'folder' != 'folder'}> ntb-tabstyle-<{$zone.tab_style|escape}><{/if}><{if $zone.tab_color|default:'' != ''}> ntb-tabcolor-<{$zone.tab_color|escape}><{/if}>" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id}>" data-active-tab="<{$active_tab|default:0}>"<{if $like_api|default:''}> data-like-api="<{$like_api|escape}>" data-like-token="<{$like_token|default:''|escape}>" data-like-label="<{$smarty.const._MD_NKFISH_TAB_LIKE_LABEL|escape}>" data-unlike-label="<{$smarty.const._MD_NKFISH_TAB_UNLIKE_LABEL|escape}>" data-like-fail="<{$smarty.const._MD_NKFISH_TAB_LIKE_FAIL|escape}>"<{/if}>>
+    <div class="ntb-tabs<{if $zone.tab_style|default:'folder' != 'folder'}> ntb-tabstyle-<{$zone.tab_style|escape}><{/if}><{if $zone.tab_color|default:'' != ''}> ntb-tabcolor-<{$zone.tab_color|escape}><{/if}>" id="ntb-zone" data-storage-key="nkfish_tab_zone_<{$zone.zone_id}>" data-active-tab="<{$active_tab|default:0}>" data-hit-api="<{$like_api|default:''|escape}>"<{if $like_api|default:''}> data-like-api="<{$like_api|escape}>" data-like-token="<{$like_token|default:''|escape}>" data-like-label="<{$smarty.const._MD_NKFISH_TAB_LIKE_LABEL|escape}>" data-unlike-label="<{$smarty.const._MD_NKFISH_TAB_UNLIKE_LABEL|escape}>" data-like-fail="<{$smarty.const._MD_NKFISH_TAB_LIKE_FAIL|escape}>"<{/if}>>
         <div class="ntb-tabbar" role="tablist" aria-label="<{$zone.title|escape}>">
             <{foreach from=$tabs item=t}>
                 <button type="button" class="ntb-tab-btn" role="tab" id="ntb-tab-<{$t.tab_id}>" aria-controls="ntb-panel-<{$t.tab_id}>" aria-selected="false" data-tab="<{$t.tab_id}>"><{$t.title|escape}><{if $t.locked}> <span class="ntb-lock" title="<{$smarty.const._MD_NKFISH_TAB_NEED_PASS}>"><span aria-hidden="true">&#128274;</span><span class="ntb-sr-only"><{$smarty.const._MD_NKFISH_TAB_NEED_PASS_SR}></span></span><{/if}></button>
@@ -70,7 +70,13 @@
       // 優先順序：網址指定的頁籤 > 瀏覽器記住的頁籤 > 第一個
       show(wanted && tabs.indexOf(wanted) !== -1 ? wanted : (saved && tabs.indexOf(saved) !== -1 ? saved : tabs[0]));
       function activate(name) {
+        var cur = root.querySelector('.ntb-tab-btn.is-active');
+        var changed = !cur || cur.getAttribute('data-tab') !== name;
         show(name);
+        // 使用者切換頁籤才通知 js/front.js 記一次（載入時自動顯示的頁籤不走這裡）
+        if (changed && typeof window.CustomEvent === 'function') {
+          root.dispatchEvent(new window.CustomEvent('ntb:tabchange', { bubbles: true, detail: { tab: name } }));
+        }
         try { window.localStorage.setItem(KEY, name); } catch (e) { /* 無法記住就算了 */ }
       }
       for (var k = 0; k < btns.length; k++) {

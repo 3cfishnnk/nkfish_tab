@@ -6,7 +6,7 @@
                             <{if $i.type == 'file'}>
                                 <a class="ntb-item-link" href="<{$i.download_url|escape}>"><{$i.title|escape}></a>
                             <{elseif $i.url}>
-                                <a class="ntb-item-link" href="<{$i.url|escape}>"<{if $i.new_window}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a>
+                                <a class="ntb-item-link" href="<{$i.url|escape}>"<{if !($editor|default:0) && $i.type == 'link'}> data-hit-item="<{$i.item_id}>"<{/if}><{if $i.new_window}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a>
                             <{else}>
                                 <span class="ntb-item-link"><{$i.title|escape}></span>
                             <{/if}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}>
@@ -16,7 +16,7 @@
                 <{elseif $g.style == 'tile'}>
                 <div class="ntb-tiles">
                     <{foreach from=$g.items item=i}>
-                        <{if $i.is_link}><a class="ntb-tile ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'gray'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}> href="<{$i.href|escape}>"<{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{else}><span class="ntb-tile ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'gray'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>><{/if}>
+                        <{if $i.is_link}><a class="ntb-tile ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'gray'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}> href="<{$i.href|escape}>"<{if !($editor|default:0) && $i.type == 'link'}> data-hit-item="<{$i.item_id}>"<{/if}><{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{else}><span class="ntb-tile ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'gray'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>><{/if}>
                             <{if $i.thumb_url}><span class="ntb-thumb"><img src="<{$i.thumb_url|escape}>" alt="" loading="lazy"></span><{else}><span class="ntb-thumb"><{call name=ntbicon kind=$i.file_kind}></span><{/if}>
                             <span class="ntb-tile-title"><{$i.title|escape}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></span>
                         <{if $i.is_link}></a><{else}></span><{/if}>
@@ -26,14 +26,14 @@
                 <div class="ntb-grid ntb-grid-<{$g.style|escape}> ntb-cols-<{$columns|default:3|escape}>">
                     <{foreach from=$g.items item=i}>
                         <{if $g.style == 'button'}>
-                            <{if $i.is_link}><a class="ntb-bt ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'blue'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}> href="<{$i.href|escape}>"<{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></a><{else}><span class="ntb-bt ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'blue'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>><{$i.title|escape}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></span><{/if}>
+                            <{if $i.is_link}><a class="ntb-bt ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'blue'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}> href="<{$i.href|escape}>"<{if !($editor|default:0) && $i.type == 'link'}> data-hit-item="<{$i.item_id}>"<{/if}><{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></a><{else}><span class="ntb-bt ntb-item-<{$i.type|escape}> ntb-c-<{$i.color|default:'blue'|escape}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>><{$i.title|escape}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></span><{/if}>
                         <{else}>
                             <div class="ntb-card ntb-card-<{$g.style|escape}> ntb-item-<{$i.type|escape}><{if $i.color}> ntb-c-<{$i.color|escape}><{/if}><{if $editor|default:0 && !$i.enabled}> ntbe-off<{/if}>"<{if $editor|default:0}> data-item-id="<{$i.item_id}>"<{/if}>>
                                 <{if $g.style == 'image_card'}>
                                     <div class="ntb-thumb"><{if $i.thumb_url}><img src="<{$i.thumb_url|escape}>" alt="" loading="lazy"><{else}><{call name=ntbicon kind=$i.file_kind}><{/if}></div>
                                 <{/if}>
                                 <div class="ntb-card-body">
-                                    <div class="ntb-card-title"><{if $i.is_link}><a class="ntb-item-link ntb-card-link" href="<{$i.href|escape}>"<{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a><{else}><span class="ntb-item-link"><{$i.title|escape}></span><{/if}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></div>
+                                    <div class="ntb-card-title"><{if $i.is_link}><a class="ntb-item-link ntb-card-link" href="<{$i.href|escape}>"<{if !($editor|default:0) && $i.type == 'link'}> data-hit-item="<{$i.item_id}>"<{/if}><{if $i.blank}> target="_blank" rel="noopener noreferrer"<{/if}>><{$i.title|escape}></a><{else}><span class="ntb-item-link"><{$i.title|escape}></span><{/if}><{if $editor|default:0 && !$i.enabled}> <span class="ntbe-off-label"><{$smarty.const._MD_NKFISH_TAB_EDITOR_OFF_LABEL}></span><{/if}></div>
                                     <{if $i.recommender}><div class="ntb-card-rec"><{$smarty.const._MD_NKFISH_TAB_RECOMMENDER}><{$i.recommender|escape}></div><{/if}>
                                     <{if $i.description}><div class="ntb-item-desc"><{$i.description|escape|nl2br}></div><{/if}>
                                     <{assign var=ntbLc value=$i.like_count|default:0}>

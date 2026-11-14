@@ -2,6 +2,8 @@
  * 前臺專區頁（標準頁與獨立頁共用）：卡片項目的愛心按鈕。
  * 事件委派處理 .ntb-like 點擊，以背景 POST 呼叫 api.php（op=like）；
  * 請求網址、token 與提示文字都從 #ntb-zone 的 data 屬性讀，不寫死任何語系文字。
+ * 另外負責點擊通知：頁籤切換（接 ntb:tabchange 事件）與連結項目（data-hit-item 的 click／auxclick），
+ * 以 sendBeacon 送 api.php（op=hit），不可用時改 fetch keepalive。
  * 純 ES5，不依賴框架。後台編排預覽的愛心帶 disabled，這裡一律忽略。
  */
 (function () {
@@ -88,4 +90,48 @@
   }
 
   document.addEventListener('click', onClick);
+
+  /* 點擊通知（頁籤切換、連結項目）：背景送出，不改連結、不阻擋導向，失敗一律吞掉 */
+  function hitApi() {
+    var root = document.getElementById('ntb-zone');
+    return root ? (root.getAttribute('data-hit-api') || '') : '';
+  }
+
+  function sendHit(kind, id) {
+    var api = hitApi();
+    if (!api || !id) { return; }
+    try {
+      var body = 'op=hit&kind=' + encodeURIComponent(kind) + '&target_id=' + encodeURIComponent(id);
+      if (navigator.sendBeacon) {
+        var data = new window.URLSearchParams(body);
+        if (navigator.sendBeacon(api, data)) { return; }
+      }
+      if (typeof window.fetch === 'function') {
+        var p = window.fetch(api, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body,
+          keepalive: true
+        });
+        if (p && p.catch) { p.catch(function () { /* 通知失敗不影響使用者 */ }); }
+      }
+    } catch (e) { /* 通知失敗不影響使用者 */ }
+  }
+
+  function hitItemOf(ev) {
+    var t = ev.target;
+    var a = t && t.closest ? t.closest('[data-hit-item]') : null;
+    return a ? a.getAttribute('data-hit-item') : '';
+  }
+
+  document.addEventListener('ntb:tabchange', function (ev) {
+    sendHit('tab', ev.detail && ev.detail.tab);
+  });
+  document.addEventListener('click', function (ev) {
+    if (ev.button === 0 || ev.button === undefined) { sendHit('item', hitItemOf(ev)); }
+  });
+  document.addEventListener('auxclick', function (ev) {
+    if (ev.button === 1) { sendHit('item', hitItemOf(ev)); }
+  });
 })();
