@@ -40,6 +40,8 @@ final class EditorApi
                 return self::opLinkAdd($post, $ctx);
             case 'file_add':
                 return self::opFileAdd($post, $files, $ctx);
+            case 'thumb_retry':
+                return self::opThumbRetry($post, $ctx);
         }
 
         return Editor::response(false, [], '不支援的操作', ['unknown_op']);
@@ -504,6 +506,43 @@ final class EditorApi
         }
 
         return Editor::response(true, ['item_id' => (int) $r['id'], 'thumb' => (string) $r['thumb']]);
+    }
+
+    /**
+     * 補抓等待中的截圖（視覺編排頁定時呼叫）。參數 tab_id、item_ids[]（最多 10 個，超過整筆拒絕 too_many_ids）。
+     * 只處理屬於該頁籤的項目；不在該頁籤、不存在或沒在等待的 id 直接忽略（不出現在 results）。
+     * 回 results：item_id => captured|waiting|gave_up，並附更新後預覽 HTML。權限與 token 由端點守門統一檢查。
+     */
+    private static function opThumbRetry(array $post, array $ctx): array
+    {
+        $tabId = self::int($post, 'tab_id');
+        if (!Tab::find($tabId)) {
+            return Editor::response(false, [], '找不到頁籤', ['not_found']);
+        }
+        $ids = [];
+        $raw = isset($post['item_ids']) && is_array($post['item_ids']) ? $post['item_ids'] : [];
+        foreach ($raw as $v) {
+            $id = is_scalar($v) ? (int) $v : 0;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if (count($ids) > 10) {
+            return Editor::response(false, [], '一次最多補抓 10 個項目', ['too_many_ids']);
+        }
+        $results = [];
+        foreach ($ids as $id) {
+            $row = Item::find($id);
+            if (!$row || (int) $row['tab_id'] !== $tabId) {
+                continue;
+            }
+            $st = Item::retryOne($id);
+            if ($st !== '') {
+                $results[$id] = $st;
+            }
+        }
+
+        return self::withHtml($tabId, $ctx, ['results' => $results]);
     }
 
     // ---------- 小工具 ----------

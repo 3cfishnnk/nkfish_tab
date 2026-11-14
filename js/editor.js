@@ -36,6 +36,9 @@
  *   closePanel(opts)       關閉面板；曾送過草稿預覽就重新取得已儲存的預覽（opts.restore === false 不取、opts.noFocus 不移焦點）
  *   後端：item_get（取現值）、preview + draft[...]（250 ms 去抖，只換預覽）、item_save（FormData，錯誤顯示在欄位旁）
  * 3.6 批次貼網址（batchModule）：batchCreate(text)  links_parse 分類 -> 對 ok 逐筆 link_add -> 逐行更新 -> 重載預覽並提示「新增 N 筆、略過 M 筆」
+ * 3.8 截圖補抓（thumbRetryModule）：watchThumb(tabId, itemId)  item_save／link_add 回 thumb=waiting 時登記；12 秒後對各頁籤送 thumb_retry，
+ *   仍 waiting 的每 12 秒再送，每個 id 最多送 5 次；captured 且該頁籤是目前頁籤時用回應的預覽 HTML 更新預覽；gave_up 移除。
+ *   登記依頁籤分開（A 頁籤的 id 只會連同 A 的 tab_id 送出）；全域只排一個計時器，一輪結束才排下一輪。
  * 3.7 拖檔上傳（uploadModule）：uploadFiles(files, tabId)  一次最多 10 個，超過或超過 uploadLimit 的略過；逐檔 FormData 送 file_add
  * root 上的事件（CustomEvent，bubbles）：ntbe:preview-updated、ntbe:item-select（detail.itemId、detail.element）、
  *   ntbe:tab-added（detail.tab）、ntbe:tab-selected（detail.tabId）
@@ -830,12 +833,14 @@
       clearErrors(c.form);
       var btn = qs(c.form, '[data-act="save"]');
       if (btn) { btn.disabled = true; }
+      var saveTab = editor.state.tabId; // 送出當下的頁籤（回應回來時使用者可能已切換）
       return editor.request(buildSaveData(c)).then(function (res) {
         c.saving = false;
         if (btn) { btn.disabled = false; }
         if (res && res.ok === true && res.data) {
           c.dirty = false;
           if (typeof res.data.html === 'string') { editor.setPreview(res.data.html); }
+          if (res.data.thumb === 'waiting' && editor.watchThumb) { editor.watchThumb(saveTab, res.data.item_id); }
           editor.notify('success', attr('panel-saved', 'Saved'));
           if (cur === c) { loadItem(c); } // 重讀現值：縮圖、檔名、清掉已選的檔案
           return true;
@@ -1121,6 +1126,7 @@
           return editor.request({ op: 'link_add', tab_id: tabId, url: q.url, title: q.title, display_style: q.style, color: q.color }).then(function (r) {
             if (r && r.ok === true && r.data) {
               created++;
+              if (r.data.thumb === 'waiting' && editor.watchThumb) { editor.watchThumb(tabId, r.data.item_id); }
               setRow(q.li, q.label + ' — ' + (r.data.thumb === 'capture_failed' ? msgOf(root, 'batch-created-no-thumb') : msgOf(root, 'batch-created')), 'is-ok');
             } else {
               skipped++;
@@ -1266,6 +1272,62 @@
     });
   }
   use(uploadModule);
+
+  // 3.8 截圖補抓：批次建立或儲存後截圖服務多半回「產生中」，管理者不用重新整理就能陸續看到截圖。
+  var THUMB_RETRY_MS = 12000;
+  var THUMB_RETRY_MAX = 5;
+  function thumbRetryModule(editor) {
+    var win = editor.root.ownerDocument.defaultView || global;
+    var watch = {};     // tabId -> { itemId: 已送出次數 }
+    var timer = null;   // 全域只有一個計時器
+    var busy = false;   // 一輪請求進行中時不另排計時器
+    function pendingTabs() {
+      return Object.keys(watch).filter(function (t) { return Object.keys(watch[t]).length > 0; });
+    }
+    function schedule() {
+      if (timer !== null || busy || !pendingTabs().length) { return; }
+      timer = win.setTimeout(round, THUMB_RETRY_MS);
+    }
+    function sendTab(tabKey) {
+      var ids = Object.keys(watch[tabKey] || {});
+      if (!ids.length) { return Promise.resolve(); }
+      ids.forEach(function (id) { watch[tabKey][id]++; });
+      return editor.request({ op: 'thumb_retry', tab_id: tabKey, 'item_ids[]': ids }).then(function (res) {
+        var w = watch[tabKey] || {};
+        if (res && res.ok === true && res.data) {
+          var results = res.data.results || {};
+          var captured = false;
+          ids.forEach(function (id) {
+            var st = results[id];
+            // captured、gave_up 或伺服器已不處理（不在回應裡：已刪除、已不在等待）都不再追蹤
+            if (st !== 'waiting') { delete w[id]; }
+            if (st === 'captured') { captured = true; }
+          });
+          if (captured && parseInt(tabKey, 10) === editor.state.tabId && typeof res.data.html === 'string') {
+            editor.setPreview(res.data.html);
+          }
+        }
+        ids.forEach(function (id) { if (w[id] !== undefined && w[id] >= THUMB_RETRY_MAX) { delete w[id]; } });
+      }, function () { delete watch[tabKey]; }); // 收不到回應：提示已由請求佇列顯示，不再追蹤
+    }
+    function round() {
+      timer = null;
+      busy = true;
+      var tabs = pendingTabs();
+      var chain = Promise.resolve();
+      tabs.forEach(function (t) { chain = chain.then(function () { return sendTab(t); }); });
+      chain.then(function () { busy = false; schedule(); }, function () { busy = false; schedule(); });
+    }
+    editor.watchThumb = function (tabId, itemId) {
+      tabId = parseInt(tabId, 10) || 0;
+      itemId = parseInt(itemId, 10) || 0;
+      if (!tabId || !itemId) { return; }
+      var w = watch[tabId] || (watch[tabId] = {});
+      if (w[itemId] === undefined) { w[itemId] = 0; }
+      schedule();
+    };
+  }
+  use(thumbRetryModule);
 
   // ---------- 4. 對外物件與自動啟動 ----------
   function init(root, opts) {
