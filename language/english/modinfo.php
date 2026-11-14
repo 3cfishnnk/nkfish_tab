@@ -13,6 +13,8 @@ define('_MI_NKFISH_TAB_LOCK_MINUTES', 'Lockout duration in minutes (1-1440)');
 define('_MI_NKFISH_TAB_LOCK_MINUTES_DESC', 'Shared by the whole module. Values outside 1-1440 are treated as the nearest bound.');
 define('_MI_NKFISH_TAB_ADMENU2', 'Visual editor');
 define('_MI_NKFISH_TAB_ADMENU2_DESC', 'Switch tabs, preview and arrange items on one page');
+define('_MI_NKFISH_TAB_ADMENU3', 'Usage statistics');
+define('_MI_NKFISH_TAB_ADMENU3_DESC', 'Hits and likes of zones, tabs and items');
 define('_MI_NKFISH_TAB_HTML_EDITOR', 'Editor for HTML tabs');
 define('_MI_NKFISH_TAB_HTML_EDITOR_DESC', 'WYSIWYG editor used in the admin when editing a tab of type HTML page (the list comes from the editors installed on this site).');
 define('_MI_NKFISH_TAB_SHOT_ENABLED', 'Use the external screenshot service');

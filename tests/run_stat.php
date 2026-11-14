@@ -85,6 +85,28 @@ for ($i = 1; $i <= 200; $i++) {
 $junk = Stat::remember($junk, 'new:1', $T + 500);
 check('junk dropped on trim, new key kept', true, isset($junk['new:1']) && !in_array('bad', $junk, true) && count($junk) <= 100);
 
+// ---- range：預設區間與無效回退 ----
+$def = ['start' => '2026-11-01', 'end' => '2026-11-30', 'notice' => '', 'days' => 30];
+check('range default (no params)', $def, Stat::range(null, null, '2026-11-30'));
+check('range default (empty strings)', $def, Stat::range('', '', '2026-11-30'));
+check('range default crosses month/year', ['start' => '2025-12-04', 'end' => '2026-01-02', 'notice' => '', 'days' => 30], Stat::range(null, null, '2026-01-02'));
+check('range default across leap day', '2024-02-01', Stat::range(null, null, '2024-03-01')['start']);
+check('range valid custom', ['start' => '2026-11-10', 'end' => '2026-11-20', 'notice' => '', 'days' => 11], Stat::range('2026-11-10', '2026-11-20', '2026-11-30'));
+check('range single day', 1, Stat::range('2026-11-10', '2026-11-10', '2026-11-30')['days']);
+check('range may include future days', '2026-12-31', Stat::range('2026-12-01', '2026-12-31', '2026-11-30')['end']);
+$bad = ['notice' => 'invalid_range'] + $def;
+check('range start after end falls back', $bad, Stat::range('2026-12-01', '2026-11-01', '2026-11-30'));
+check('range bad format falls back', $bad, Stat::range('2026/11/01', '2026-11-30', '2026-11-30'));
+check('range impossible date falls back', $bad, Stat::range('2026-02-30', '2026-11-30', '2026-11-30'));
+check('range text falls back', $bad, Stat::range('abc', 'xyz', '2026-11-30'));
+check('range only start given falls back', $bad, Stat::range('2026-11-01', null, '2026-11-30'));
+check('range only end given falls back', $bad, Stat::range('', '2026-11-30', '2026-11-30'));
+check('range 366 days ok', ['2025-11-30', '2026-11-30', '', 366], array_values(Stat::range('2025-11-30', '2026-11-30', '2026-11-30')));
+check('range 366 days ok (2024 leap year span)', 366, Stat::range('2024-01-01', '2024-12-31', '2026-11-30')['days']);
+check('range 367 days falls back', $bad, Stat::range('2025-11-29', '2026-11-30', '2026-11-30'));
+check('range 367 days (2024-01-01 to 2025-01-01) falls back', $bad, Stat::range('2024-01-01', '2025-01-01', '2026-11-30'));
+check('range constants', [30, 366, 20, 50], [Stat::DEFAULT_DAYS, Stat::MAX_DAYS, Stat::TOP_TABS, Stat::TOP_ITEMS]);
+
 // ---- 常數 ----
 check('window 30', 30, Stat::WINDOW);
 check('max keys 200', 200, Stat::MAX_KEYS);

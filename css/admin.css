@@ -269,3 +269,7 @@ div.CPbigTitle {
 /* 專區頁籤顏色預覽：色碼來自 module.css 的 .ntb-tabcolor-*（設定 --ntb-tab-accent） */
 .ntb-swatch[class*="ntb-tabcolor-"] { background-color: var(--ntb-tab-accent); }
 .ntb-thumb-preview { max-width: 12rem; max-height: 8rem; border: 1px solid #ced4da; border-radius: 0.25rem; background: #f8f9fa; object-fit: contain; }
+/* stats page: daily trend bars */
+.ntb-stats-barcol { width: 40%; min-width: 8rem; }
+.ntb-stats-bar { display: block; height: 0.9rem; min-width: 2px; background: #0d6efd; border-radius: 2px; }
+.ntb-stats-deleted td { color: #6c757d; font-style: italic; }
