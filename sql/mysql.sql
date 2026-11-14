@@ -48,6 +48,8 @@ CREATE TABLE `nkfish_tab_item` (
   `recommender` varchar(50) NOT NULL DEFAULT '' COMMENT '推薦人',
   `thumb_name` varchar(64) NOT NULL DEFAULT '' COMMENT '縮圖儲存檔名',
   `thumb_source` varchar(10) NOT NULL DEFAULT '' COMMENT '縮圖來源：auto／manual／空字串',
+  `thumb_wait` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '截圖等待開始時間（Unix 秒），0 表示沒在等',
+  `thumb_tries` tinyint(3) unsigned NOT NULL DEFAULT 0 COMMENT '截圖已請求次數',
   PRIMARY KEY (`item_id`),
   KEY `tab_id` (`tab_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

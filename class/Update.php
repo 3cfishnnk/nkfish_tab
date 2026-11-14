@@ -6,6 +6,7 @@
 // chk_3／go_3：頁籤表新增 columns（每列欄數，預設 3）、專區表新增 standalone（獨立頁面，預設 0）。
 // chk_4／go_4：專區表新增 tab_style（頁籤列樣式，預設 folder）、tab_color（頁籤色票，預設空字串）。
 // chk_5／go_5：頁籤表新增 content_type（內容類型，預設 items）、html_content（HTML 頁面內容，既有列為空字串）。
+// chk_6／go_6：項目表新增 thumb_wait（截圖等待開始時間，0 表示沒在等）、thumb_tries（截圖已請求次數），既有項目皆為 0。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -148,6 +149,33 @@ class Update
             }
             // 保險：不論 SQL 模式，既有列一律設為空字串（不會覆蓋已補欄位後才寫入的內容以外的資料，此時欄位剛建立）
             if (!$xoopsDB->queryF('UPDATE `' . $table . "` SET `html_content` = '' WHERE `html_content` IS NULL")) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 項目表缺 thumb_wait 或 thumb_tries 任一時回傳 true */
+    public static function chk_6(): bool
+    {
+        return !self::hasColumn('nkfish_tab_item', 'thumb_wait') || !self::hasColumn('nkfish_tab_item', 'thumb_tries');
+    }
+
+    /** 補項目 thumb_wait（既有項目為 0）與 thumb_tries（既有項目為 0）；各欄先查是否存在，可重複執行。成功回 true */
+    public static function go_6($module = null): bool
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix('nkfish_tab_item');
+        if (!self::hasColumn('nkfish_tab_item', 'thumb_wait')) {
+            $sql = 'ALTER TABLE `' . $table . "` ADD `thumb_wait` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '截圖等待開始時間（Unix 秒），0 表示沒在等'";
+            if (!$xoopsDB->queryF($sql)) {
+                return false;
+            }
+        }
+        if (!self::hasColumn('nkfish_tab_item', 'thumb_tries')) {
+            $sql = 'ALTER TABLE `' . $table . "` ADD `thumb_tries` tinyint(3) unsigned NOT NULL DEFAULT 0 COMMENT '截圖已請求次數'";
+            if (!$xoopsDB->queryF($sql)) {
                 return false;
             }
         }
