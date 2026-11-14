@@ -7,6 +7,19 @@
  * 兩個入口共用這一份，確保通關密碼關卡（專區與頁籤）行為完全一致。
  * $returnTo 只有字串完全等於 'page' 才算獨立頁（standalone=1），其他一律當一般頁。
  */
+/**
+ * 檔案下載的點擊紀錄：只有 Download::decide 判定要送出檔案（action=send）才記一次 item。
+ * 管理者與同一 session 30 秒內重複由 Stat::record 擋掉；須在 session_write_close 之前呼叫。
+ */
+function nkfish_tab_record_download(array $decision, int $itemId): bool
+{
+    if ('send' !== ($decision['action'] ?? '') || $itemId <= 0) {
+        return false;
+    }
+
+    return \XoopsModules\Nkfish_tab\Stat::record('item', $itemId);
+}
+
 function nkfish_tab_zone_page_data(int $zoneId, int $tabId, string $flash, string $returnTo): ?array
 {
     $zone = \XoopsModules\Nkfish_tab\Front::zone($zoneId);
