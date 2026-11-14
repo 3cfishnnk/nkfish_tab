@@ -168,12 +168,26 @@ final class Item
         return @file_put_contents(Storage::thumbDir() . '/' . $name, $bytes) === false ? '' : $name;
     }
 
+    /** 設定縮圖欄位；縮圖有任何變動就同時把截圖等待標記（thumb_wait、thumb_tries）清成 0 */
     private static function setThumbColumns(int $id, string $name, string $source): bool
     {
         $db = $GLOBALS['xoopsDB'];
 
         return (bool) $db->queryF('UPDATE `' . self::table('item') . "` SET `thumb_name` = '" . $db->escape($name) . "', `thumb_source` = '" . $db->escape($source)
-            . "' WHERE `item_id` = " . (int) $id);
+            . "', `thumb_wait` = 0, `thumb_tries` = 0 WHERE `item_id` = " . (int) $id);
+    }
+
+    /** 清除截圖等待標記 */
+    private static function clearThumbWait(int $id): bool
+    {
+        return (bool) $GLOBALS['xoopsDB']->queryF('UPDATE `' . self::table('item') . '` SET `thumb_wait` = 0, `thumb_tries` = 0 WHERE `item_id` = ' . (int) $id);
+    }
+
+    /** 記下截圖產生中：thumb_wait＝現在時間，thumb_tries＝已請求次數（上限 255） */
+    public static function markThumbWaiting(int $id, int $tries): bool
+    {
+        return (bool) $GLOBALS['xoopsDB']->queryF('UPDATE `' . self::table('item') . '` SET `thumb_wait` = ' . time() . ', `thumb_tries` = ' . max(0, min(255, $tries))
+            . ' WHERE `item_id` = ' . (int) $id);
     }
 
     /**
@@ -191,7 +205,7 @@ final class Item
 
     /**
      * 項目存檔成功後處理縮圖，回傳結果碼：
-     * 'manual'（套用手動上傳）、'manual_failed'（寫檔失敗，原縮圖不動）、'captured'、'capture_failed'、'cleared'、'kept'、'none'。
+     * 'manual'（套用手動上傳）、'manual_failed'（寫檔失敗，原縮圖不動）、'captured'、'waiting'（截圖產生中，已寫等待標記；有存到小圖示也回此碼）、'capture_failed'、'cleared'、'kept'、'none'。
      * 擷取失敗只回碼，不影響項目；失敗時：網址變更且舊縮圖是 auto、或本次勾了移除，才刪舊縮圖。
      */
     public static function applyThumb(int $id, ?array $cur, array $in, ?array $prepared, bool $recapture, bool $remove): string
@@ -218,8 +232,14 @@ final class Item
         }
         if ($plan === 'capture') {
             $cap = Thumb::capture(trim((string) ($in['url'] ?? '')));
+            $waiting = !empty($cap['waiting']);
             if ($cap['ok'] && self::setThumbColumns($id, (string) $cap['name'], 'auto')) {
                 self::deleteThumb($oldName);
+                if ($waiting) {
+                    self::markThumbWaiting($id, (int) ($cap['tries'] ?? 0));
+
+                    return 'waiting';
+                }
 
                 return 'captured';
             }
@@ -231,6 +251,13 @@ final class Item
                 self::setThumbColumns($id, '', '');
                 self::deleteThumb($oldName);
             }
+            // 以新結果為準：等待就記下，否則清掉舊的等待標記
+            if ($waiting) {
+                self::markThumbWaiting($id, (int) ($cap['tries'] ?? 0));
+
+                return 'waiting';
+            }
+            self::clearThumbWait($id);
 
             return 'capture_failed';
         }

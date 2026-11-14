@@ -384,7 +384,7 @@ final class EditorApi
     /**
      * 網址建立連結。選填 title、display_style、color（未帶時行為同舊版：樣式 text、標題取網頁標題、沒有就用主機名稱）。
      * 有名稱且樣式為 text、button、card（不顯示縮圖）時完全不連網站，thumb='skipped'；
-     * 其餘情況只呼叫一次 Thumb::capture，縮圖失敗不影響建立。名稱有填時標題以所填為準。
+     * 其餘情況只呼叫一次 Thumb::capture（不等待截圖，產生中時 thumb='waiting' 並標記等待），縮圖失敗不影響建立。名稱有填時標題以所填為準。
      * 顏色只在 button、tile 保留，其他樣式伺服器端一律存空字串。不合法樣式或顏色先驗證，不連網站。
      */
     private static function opLinkAdd(array $post, array $ctx): array
@@ -415,7 +415,7 @@ final class EditorApi
         $given = trim(self::str($post, 'title'));
         $cap = ['ok' => false];
         if ($given === '' || in_array($style, Item::THUMB_STYLES, true)) {
-            $cap = Thumb::capture($url);
+            $cap = Thumb::capture($url, false); // 批次不等待截圖：產生中就標記等待，之後由補抓處理
         }
         $title = $given;
         if ($title === '') {
@@ -446,12 +446,17 @@ final class EditorApi
             return Editor::response(false, [], '新增連結失敗', $r['errors']);
         }
         $thumb = $given !== '' && !in_array($style, Item::THUMB_STYLES, true) ? 'skipped' : 'capture_failed';
+        $waiting = !empty($cap['waiting']);
         if (!empty($cap['ok'])) {
             if (Item::attachCapturedThumb((int) $r['id'], (string) $cap['name'])) {
                 $thumb = 'ok';
             } else {
                 Item::deleteThumb((string) $cap['name']);
             }
+        }
+        if ($waiting) {
+            Item::markThumbWaiting((int) $r['id'], (int) ($cap['tries'] ?? 0));
+            $thumb = 'waiting';
         }
 
         return Editor::response(true, ['item_id' => (int) $r['id'], 'thumb' => $thumb]);

@@ -8,10 +8,13 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/../class/Rules.php';
 require __DIR__ . '/../class/Storage.php';
 require __DIR__ . '/../class/Item.php';
+require __DIR__ . '/../class/Thumb.php';
+require __DIR__ . '/../class/Cascade.php';
 
 use XoopsModules\Nkfish_tab\Item;
 use XoopsModules\Nkfish_tab\Rules;
 use XoopsModules\Nkfish_tab\Storage;
+use XoopsModules\Nkfish_tab\Thumb;
 
 $pass = 0;
 $fail = 0;
@@ -201,6 +204,142 @@ check('thumbPlan 網址變更仍 capture', 'capture', Item::thumbPlan($tl('card'
 check('thumbPlan text→tile 無縮圖 capture', 'capture', Item::thumbPlan($tl('text'), $ti('tile'), false, false, false));
 check('thumbPlan tile→image_card 無縮圖 none', 'none', Item::thumbPlan($tl('tile'), $ti('image_card'), false, false, false));
 check('thumbPlan image_card→card 無縮圖 none', 'none', Item::thumbPlan($tl('image_card'), $ti('card'), false, false, false));
+
+// ---- applyThumb：截圖等待標記 thumb_wait／thumb_tries（假資料庫，不連 MySQL、不連外網）----
+$fakeDb = new class {
+    public $rows = [];
+
+    public function prefix($n) { return 'x_' . $n; }
+    public function escape($v) { return addslashes((string) $v); }
+    public function getAffectedRows() { return 1; }
+    private function idOf($sql) { return preg_match('/`item_id` = (\d+)/', $sql, $m) ? (int) $m[1] : 0; }
+    public function queryF($sql)
+    {
+        $id = $this->idOf($sql);
+        if (strpos($sql, 'UPDATE') === 0) {
+            if (!isset($this->rows[$id])) {
+                return false;
+            }
+            $a = strpos($sql, ' SET ') + 5;
+            $set = substr($sql, $a, strrpos($sql, ' WHERE ') - $a);
+            preg_match_all("/`(\\w+)` = ('(?:[^'\\\\]|\\\\.)*'|\\d+)/", $set, $m, PREG_SET_ORDER);
+            foreach ($m as $kv) {
+                $v = $kv[2];
+                $this->rows[$id][$kv[1]] = $v[0] === "'" ? stripslashes(substr($v, 1, -1)) : (int) $v;
+            }
+            return true;
+        }
+        if (strpos($sql, 'DELETE') === 0) {
+            unset($this->rows[$id]);
+            return true;
+        }
+        return isset($this->rows[$id]) ? [$this->rows[$id]] : [];
+    }
+    public function fetchArray(&$res) { return is_array($res) && $res ? array_shift($res) : false; }
+};
+$GLOBALS['xoopsDB'] = $fakeDb;
+$tbase = rtrim(str_replace('\\', '/', sys_get_temp_dir()), '/') . '/nkt_item_wait_' . bin2hex(random_bytes(4));
+mkdir($tbase, 0775, true);
+Storage::useRoot($tbase . '/nkfish_tab');
+$png1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+$pendingHdr = ['status' => 307, 'headers' => ['location' => 'https://s0.wp.com/mshots/v1/default']];
+$shotKey = static fn(string $u): string => 's.wordpress.com/mshots/v1/' . rawurlencode($u) . '?w=600&h=450';
+$web = [];
+$sleeps = [];
+Thumb::$resolver = static fn($h) => ['93.184.216.34'];
+Thumb::$fetcher = static function ($url, $ip, $hostHeader, $maxBytes, $timeout = 5, $peer = '') use (&$web) {
+    $path = parse_url($url, PHP_URL_PATH) . (($q = parse_url($url, PHP_URL_QUERY)) ? '?' . $q : '');
+    $r = $web[$hostHeader . $path] ?? ['status' => 404];
+
+    return $r + ['status' => 200, 'headers' => [], 'body' => '', 'timed_out' => false, 'too_large' => false];
+};
+Thumb::$sleeper = static function ($s) use (&$sleeps) { $sleeps[] = $s; };
+Thumb::$shotEnabled = true;
+$pageHtml = ['body' => '<html><head></head><body>x</body></html>'];
+$mkRow = static fn(string $url, string $name = '', string $src = '', int $wait = 0, int $tries = 0): array => [
+    'type' => 'link', 'url' => $url, 'display_style' => 'image_card', 'thumb_name' => $name, 'thumb_source' => $src, 'thumb_wait' => $wait, 'thumb_tries' => $tries,
+];
+$newRow = static function (array $row) use ($fakeDb): int {
+    static $n = 100;
+    $id = ++$n;
+    $row['item_id'] = $id;
+    $row['file_name'] = '';
+    $fakeDb->rows[$id] = $row;
+
+    return $id;
+};
+$inFor = static fn(string $url): array => ['type' => 'link', 'url' => $url, 'display_style' => 'image_card'];
+
+// 等待：截圖一律佔位、小圖示成功 -> waiting、有小圖示照存
+$web = ['a.example/' => $pageHtml, 'a.example/favicon.ico' => ['body' => $png1], $shotKey('https://a.example/') => $pendingHdr];
+$id = $newRow($mkRow(''));
+$code = Item::applyThumb($id, null, $inFor('https://a.example/'), null, false, false);
+$row = $fakeDb->rows[$id];
+check('applyThumb 等待：回傳 waiting', 'waiting', $code);
+check('applyThumb 等待：thumb_wait 約等於現在', true, $row['thumb_wait'] > 0 && abs($row['thumb_wait'] - time()) <= 5);
+check('applyThumb 等待：thumb_tries 等於 capture 回報的請求次數（單筆存檔 1 次加最多 3 次重試）', true, $row['thumb_tries'] >= 1 && $row['thumb_tries'] <= 4);
+check('applyThumb 等待：單筆存檔的睡眠只走替身', true, count($sleeps) === $row['thumb_tries'] - 1);
+check('applyThumb 等待：小圖示照常存成 auto 縮圖', true, $row['thumb_source'] === 'auto' && Rules::isThumbName($row['thumb_name']) && is_file(Storage::thumbDir() . '/' . $row['thumb_name']));
+$waitName = $row['thumb_name'];
+
+// 批次用的 capture($url, false)：只請求一次、不睡
+$sleeps = [];
+$cap = Thumb::capture('https://a.example/', false);
+check('capture 批次：waiting、tries=1、沒睡', [true, 1, []], [$cap['waiting'], $cap['tries'], $sleeps]);
+Item::deleteThumb($cap['name']);
+
+// 清除 1：手動上傳
+$tmpPng = $tbase . '/up.png';
+file_put_contents($tmpPng, $png1);
+$prep = Item::prepareThumb(['name' => 'u.png', 'tmp_name' => $tmpPng, 'size' => strlen($png1), 'error' => UPLOAD_ERR_OK], static fn($t) => is_file($t));
+check('手動上傳前置檢查通過', true, $prep['ok'] && !$prep['none']);
+$code = Item::applyThumb($id, $fakeDb->rows[$id], $inFor('https://a.example/'), $prep, false, false);
+check('清除（手動上傳）：manual、兩欄 0、來源 manual', ['manual', 0, 0, 'manual'], [$code, $fakeDb->rows[$id]['thumb_wait'], $fakeDb->rows[$id]['thumb_tries'], $fakeDb->rows[$id]['thumb_source']]);
+Item::deleteThumb($fakeDb->rows[$id]['thumb_name']);
+
+// 清除 2：移除縮圖
+$id2 = $newRow($mkRow('https://a.example/', $waitName, 'auto', 1700000000, 2));
+$code = Item::applyThumb($id2, $fakeDb->rows[$id2], $inFor('https://a.example/'), null, false, true);
+check('清除（移除縮圖）：cleared、兩欄 0、縮圖欄空', ['cleared', 0, 0, ''], [$code, $fakeDb->rows[$id2]['thumb_wait'], $fakeDb->rows[$id2]['thumb_tries'], $fakeDb->rows[$id2]['thumb_name']]);
+
+// 清除 3：網址變更，新結果不在等待（截圖 403、小圖示成功）
+$web['b.example/'] = $pageHtml;
+$web['b.example/favicon.ico'] = ['body' => $png1];
+$web[$shotKey('https://b.example/')] = ['status' => 403];
+$id3 = $newRow($mkRow('https://a.example/', '', '', 1700000000, 2));
+$code = Item::applyThumb($id3, $fakeDb->rows[$id3], $inFor('https://b.example/'), null, false, false);
+check('清除（網址變更，新結果不在等待）：captured、兩欄 0', ['captured', 0, 0], [$code, $fakeDb->rows[$id3]['thumb_wait'], $fakeDb->rows[$id3]['thumb_tries']]);
+Item::deleteThumb($fakeDb->rows[$id3]['thumb_name']);
+// 網址變更且新結果失敗
+$web['c.example/'] = $pageHtml;
+$web[$shotKey('https://c.example/')] = ['status' => 403];
+$id4 = $newRow($mkRow('https://a.example/', '', '', 1700000000, 2));
+$code = Item::applyThumb($id4, $fakeDb->rows[$id4], $inFor('https://c.example/'), null, false, false);
+check('清除（網址變更，新結果失敗）：capture_failed、兩欄 0', ['capture_failed', 0, 0], [$code, $fakeDb->rows[$id4]['thumb_wait'], $fakeDb->rows[$id4]['thumb_tries']]);
+// 網址變更後仍在等待：以新結果為準
+$id5 = $newRow($mkRow('https://c.example/', '', '', 1600000000, 9));
+$code = Item::applyThumb($id5, $fakeDb->rows[$id5], $inFor('https://a.example/'), null, false, false);
+check('網址變更後仍等待：waiting、thumb_wait 為新時間、tries 以新結果為準', ['waiting', true, true], [$code, $fakeDb->rows[$id5]['thumb_wait'] > 1600000000, $fakeDb->rows[$id5]['thumb_tries'] !== 9]);
+Item::deleteThumb($fakeDb->rows[$id5]['thumb_name']);
+// 截圖產生中且沒有小圖示：仍記等待
+unset($web['a.example/favicon.ico']);
+$id6 = $newRow($mkRow(''));
+$code = Item::applyThumb($id6, null, $inFor('https://a.example/'), null, false, false);
+check('截圖產生中且無小圖示：waiting、有等待標記、無縮圖', ['waiting', true, ''], [$code, $fakeDb->rows[$id6]['thumb_wait'] > 0, $fakeDb->rows[$id6]['thumb_name']]);
+
+// 清除 4：刪除項目（整列刪除，標記隨列消失）
+$id7 = $newRow($mkRow('https://a.example/', '', '', 1700000000, 2));
+check('刪除前有等待標記', 1700000000, $fakeDb->rows[$id7]['thumb_wait']);
+check('刪除項目：destroy 成功且整列消失', [true, false], [Item::destroy($id7), isset($fakeDb->rows[$id7])]);
+
+Storage::removeAt($tbase . '/nkfish_tab');
+@rmdir($tbase);
+Storage::useRoot(null);
+Thumb::$resolver = null;
+Thumb::$fetcher = null;
+Thumb::$sleeper = null;
+Thumb::$shotEnabled = null;
+unset($GLOBALS['xoopsDB']);
 
 echo "pass=$pass fail=$fail\n";
 exit($fail ? 1 : 0);
