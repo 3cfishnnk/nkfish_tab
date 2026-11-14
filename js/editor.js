@@ -1289,9 +1289,19 @@
       if (timer !== null || busy || !pendingTabs().length) { return; }
       timer = win.setTimeout(round, THUMB_RETRY_MS);
     }
+    // 伺服器 thumb_retry 一次最多收 10 個 id（批次建立最多 20 筆），所以每 10 個一組依序送出
+    var THUMB_RETRY_CHUNK = 10;
     function sendTab(tabKey) {
       var ids = Object.keys(watch[tabKey] || {});
-      if (!ids.length) { return Promise.resolve(); }
+      var chain = Promise.resolve();
+      for (var i = 0; i < ids.length; i += THUMB_RETRY_CHUNK) {
+        (function (chunk) {
+          chain = chain.then(function () { return watch[tabKey] ? sendChunk(tabKey, chunk) : null; });
+        })(ids.slice(i, i + THUMB_RETRY_CHUNK));
+      }
+      return chain;
+    }
+    function sendChunk(tabKey, ids) {
       ids.forEach(function (id) { watch[tabKey][id]++; });
       return editor.request({ op: 'thumb_retry', tab_id: tabKey, 'item_ids[]': ids }).then(function (res) {
         var w = watch[tabKey] || {};
