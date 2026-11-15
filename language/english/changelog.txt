@@ -1,104 +1,65 @@
 Categorized Links 1.8.0 (released 2026/11/15)
 =============================================
-1. Cards and image cards are redesigned to match the screenshot cards of the previous system: white background when no color swatch is set; cards with a swatch keep their swatch background
-2. Image card thumbnails are now a 4:3 box (100×75) on the left, filled and cropped, and zoom in slightly on hover; no zoom when the system asks for reduced motion; the type icon shown when there is no thumbnail stays centered and does not zoom
-3. Titles are bold and show at most two lines, ending with "…" when longer; descriptions show one line, ending with "…" when longer (the full text stays in the page for screen readers)
-4. The recommender line starts with a person icon and is purple when no color swatch is set; descriptions are now slate gray
-5. The heart now stays at the bottom right corner of the card regardless of text length
-6. When the external screenshot service cannot reach a site (for example a school NAS), its "404" image is no longer stored as the thumbnail; the site icon or type icon is used instead. For items already showing the "404" image, edit the item in the admin area and press "Fetch the thumbnail again"
-7. Text link, button and tile styles are unchanged; no table changes, just press "Update" in the module manager; if the page looks unchanged after updating, press Ctrl+F5 in the browser
+1. Cards and image cards redesigned: 4:3 thumbnail on the left, bold title (up to two lines), person icon before the recommender, one-line description, heart fixed at the bottom right
+2. When the external screenshot service cannot reach a site, its "404" image is no longer stored; the site icon is used instead. For items already showing the "404" image, press "Fetch the thumbnail again" in the admin area
+3. After updating, press "Update" in the module manager and Ctrl+F5 in the browser
 
 Categorized Links 1.7.0 (released 2026/11/14)
 =============================================
-1. Cards and image cards now have a heart at the bottom right: visitors can like an item and click again to take the like back, and the current number of likes is shown; other styles (text link, button, tile) show no heart
-2. One browser (or one logged-in account) can like an item only once; items in a zone or tab that has a passcode not yet entered cannot be seen or liked; to prevent abuse, each browser can like at most 30 times in 60 seconds
-3. When a visitor likes for the first time, a cookie named nkt_voter (365 days) is stored in the browser; it is only used to remember which items this browser has liked, holds a random code and no personal data; logged-in users are recorded by account and do not use this cookie
-4. New "Click statistics": counts zone opens, tab switches by visitors, link clicks and file downloads (the tab shown automatically when the page loads is not counted)
-5. The same visitor clicking the same target again within 30 seconds is counted once; visits by module administrators are not counted; dates follow the server time zone
-6. Only daily totals are stored; no IP address, account or browser information is kept
-7. When an item is deleted, its likes are deleted with it; its statistics are kept and marked "Deleted"
-8. New admin page "Click statistics": the last 30 days by default, up to 366 days, can be filtered by zone, and the rankings also show likes
-9. Two new tables and one new column; press "Update" in the module manager
+1. Likes on cards and image cards, with a count; a like can be taken back; one like per browser or account per item
+2. Visitors who are not logged in get a cookie (nkt_voter, 365 days) holding a random code and no personal data
+3. New "Click statistics" admin page: daily counts and rankings for zones, tabs, links and downloads; only daily totals are stored, no IP addresses or accounts
+4. New tables: press "Update" in the module manager
 
 Categorized Links 1.6.0 (released 2026/11/14)
 =============================================
-1. Thumbnails of links in the image card, tile and similar styles: when a page has no share image (og:image, twitter:image), a page screenshot from the free WordPress screenshot service (s.wordpress.com) is used instead, after the share image and before the site icon
-2. The screenshot is saved on your own server, so front-end visitors never contact the outside service; private school addresses (such as 192.168.x.x) are never sent
-3. The service often answers "being generated" the first time (it takes about 5 to 17 seconds): saving a single item waits up to about ten-odd seconds; batch paste does not wait
-4. Items that are not ready show "Screenshot being generated" in the admin and are filled in later: opening the visual editor or the zone workspace fetches them (up to 3 each time), and while the visual editor stays open it retries every 12 seconds, up to 5 times, so they appear without reloading
-5. After 6 requests or more than 24 hours without success it gives up and keeps the original site icon or type icon
-6. New module preference "Use the external screenshot service" (Yes by default); when turned off, no address is sent out
-7. Updating does not re-fetch existing thumbnails; to switch an old item to a screenshot, tick "Fetch the thumbnail again" on that item and save
-8. The item table gets two new columns; press "Update" in the module manager
-9. Front-end layout: in a one-column tab, buttons, cards and image cards are at most about 576px wide and centered instead of filling the page; when a group has fewer items than columns, or the last row is not full, that row is centered and each item keeps its full-row width; tiles are 140px each and a partial row is centered; the text list is unchanged
+1. When a page has no share image, a screenshot from the free WordPress screenshot service (s.wordpress.com) is used as the thumbnail; screenshots are stored locally, so front-page visitors never contact the service; private campus addresses are never sent; can be turned off in the preferences
+2. Screenshots that are not ready yet are fetched again automatically in the admin area
+3. Front page layout: an unfilled last row is centered; single-column tabs no longer stretch across the page
+4. New columns: press "Update" in the module manager; existing thumbnails are not fetched again, so tick "Fetch the thumbnail again" on older items and save
 
 Categorized Links 1.5.0 (released 2026/11/13)
 =============================================
-1. A tab can now be an "HTML page": "Tab content" in the tab form is either "Item list" (the default) or "HTML page"; an HTML page tab shows only the content written in the editor
-2. Switching back to "Item list" brings the items back, and the HTML content is kept
-3. New module preference "HTML editor" to choose any editor installed on the site (TinyMCE by default)
-4. HTML is filtered when saved with the HTMLPurifier shipped with XOOPS: scripts, event attributes, javascript: links, iframes and data: images are removed; the content is limited to 200000 characters
-5. Tab and zone passcodes still protect the HTML content
-6. The visual editor shows the content of HTML tabs with an "Edit tab content" link; batch paste and file drops are not available for them
-7. The tab table gets two new columns; press "Update" in the module manager
+1. A tab can be an "HTML page" written with an editor (chosen in the preferences, TinyMCE by default)
+2. Unsafe HTML is filtered on save (script, iframe, event attributes, javascript: links and data: images are removed; HTMLPurifier shipped with XOOPS); passcodes still protect the content
+3. New columns: press "Update" in the module manager
 
 Categorized Links 1.4.0 (released 2026/11/13)
 =============================================
-1. "Batch paste" in the visual editor now accepts an item name together with the URL on each line, for example "Ministry of Education https://www.edu.tw"; separate them with a space or a tab, put the name before or after the URL, and paste two columns copied from Excel as is; lines with only a URL still fetch the page title
-2. Put a space or a tab after the URL rather than a comma
-3. New "Style" and "Color" lists next to the box: the style defaults to Button and the color to Random (picked from the eight colors, never the same as the previous item), or choose a fixed color; only buttons and tiles use a color
-4. Lines with a name in the text link, button or card style no longer contact the site, so 20 links are created in seconds; the image card and tile styles still capture a thumbnail but keep the name you wrote
-5. Lines whose name is over 200 characters are not created and the result list says the name is too long
-6. The database tables are unchanged; press "Update" in the module manager to refresh the templates, then reload the visual editor with Ctrl+F5
-7. The Traditional Chinese module name is now "nkfish_頁籤" (the English name stays Categorized Links); sites that are already installed keep their current name after the update, so change the name field in the module manager if you want the new one
+1. Batch-pasted links can include a title, for example "Ministry of Education https://www.edu.tw"; two columns copied from Excel can be pasted directly
+2. Batch-pasted links can be given a style and color (random color by default)
+3. The Chinese module name is now "nkfish_頁籤"; existing sites can rename the module in the module manager
+4. Press "Update" in the module manager and Ctrl+F5 on the visual editor page
 
 Categorized Links 1.3.0 (released 2026/11/13)
 =============================================
-1. Each zone can now choose its own "Tab bar style": Folder (the default, the original look), Underline, Top line or Top line with fade
-2. Each zone can now choose its own "Tab bar color": Blue, Indigo, Purple, Magenta, Red, Orange, Green, Teal or Slate; all are saturated colors whose text stays easy to read on a white background; the selected tab text and its line use the chosen color; by default no color is set
-3. The settings are in the add and edit forms of the admin "Zone management"; a color swatch next to the color list helps you check your choice
-4. After upgrading, existing zones look exactly the same (the default is the Folder style with no color); press "Update" in the module manager to refresh the templates and tables
+1. Each zone can choose a tab style (folder, underline, top line, top line with fade) and one of nine tab colors
+2. Press "Update" in the module manager; existing zones look the same
 
 Categorized Links 1.2.0 (released 2026/11/13)
 =============================================
-1. New "Visual editor" page (admin menu "Visual editor", also reachable from the zone workspace): pick a tab on the left and see the same layout as the front end in the middle; click an item to edit it in a panel that slides in from the right, and the preview follows as you change the style, color or title
-2. Drag-and-drop ordering is saved at once: dragging a tab or an item saves automatically, so "Save order and enabled" is no longer needed; items can be dragged into another style group; if dragging is inconvenient, use the "Move up / Move down" buttons in the edit panel; if someone else changed the order meanwhile, you are asked to reload
-3. Batch paste of URLs: paste several lines of URLs to create many link items at once (up to 20 per batch, up to 200 pasted lines); duplicate or invalid URLs are explained line by line; site thumbnails are captured automatically
-4. Drag-and-drop file upload: drop files onto the page to upload them as file items, up to 10 files at a time; the size limit follows the server's post_max_size and the module settings, and files that are too large are skipped with a reason
-5. Deleting asks for confirmation inside the page (instead of a browser dialog) and shows which item will be deleted
-6. Every error (not found, order out of date, invalid URL, file too large, too many lines pasted, page expired, no permission, etc.) now has a plain message (some server-side messages are still shown in Chinese only)
-7. This version bundles SortableJS 1.15.7 (MIT license) for dragging; it ships with the module and needs no internet access
-8. The database tables are unchanged, so upgrading from 1.1.0 needs no data change; the old zone workspace and forms still work (press "Update" in the module manager to refresh the templates)
-9. Front-end layout tweaks: descriptions in card and image card styles are smaller and light gray (colored cards keep their own text color), and cards no longer show the file name and size; the zone page no longer shows the "Back to zone list" button; the zone and tab passcode boxes are a moderate width and centered
-10. Card and image card titles are no longer underlined; a link without a thumbnail now captures one when it is switched to the "Image card" or "Tile" style and saved (the thumbnail is the page's share image, not a screenshot; sites that provide none show the link icon)
-11. The text link style now shows only the item name, without the description, file name or file size (existing text-link items change after the upgrade; use the card or image card style for items that need a description)
+1. New "Visual editor" page: looks like the front page; click an item to edit it, drag to reorder with automatic saving
+2. Paste many URLs at once to create links, or drag files onto the page to upload them
+3. Cards no longer show file names and sizes; the text link style shows only the item title (existing text link items no longer show their description; use cards if you need it)
+4. Dragging uses SortableJS (MIT license), shipped with the module
+5. Press "Update" in the module manager
 
 Categorized Links 1.1.0 (released 2026/11/12)
 =============================================
-1. Items can use one of five display styles: text link (default), button, card, image card and icon tile; neighbouring items with the same style are grouped automatically, and phones show a single column
-2. Buttons and icon tiles can use one of eight colors; cards can show a recommender
-3. When a link item is saved, the site's representative image is fetched as its thumbnail; internal (school) sites and sites without a usable image show a type icon instead, and a thumbnail can be uploaded manually or removed; image files use themselves as the thumbnail
-4. Thumbnails are stored outside the web root and are hidden from visitors who have not passed the passcode of a protected zone or tab
-5. Upgrading adds the new columns automatically; existing items stay text links and the front end looks unchanged (press "Update" in the module manager)
-6. Each tab can set "columns per row" from 1 to 6 (default 3), applied to buttons, cards and image cards; up to 2 columns on tablets and 1 on phones
-7. The front-end tab bar is now centred
-8. New standalone zone page (page.php?zone_id=zone number): shows only the zone's content without the site theme, and passcode protection works the same as on the normal zone page; a zone can set "Show as standalone page", which makes the front-end zone list link to the standalone page; the zone workspace in the admin area shows the standalone page URL
+1. Five item styles: text link, button, card, image card, tile; buttons and tiles can have a color, cards can show a recommender
+2. Links get the site image as a thumbnail automatically; thumbnails can also be uploaded by hand
+3. Each tab can set the number of columns per row (1-6)
+4. New standalone zone page (page.php) without the site theme, for embedding or sharing
+5. New columns: press "Update" in the module manager; existing items stay as text links and the front page looks the same
 
 Categorized Links 1.0.1 (released 2026/11/12)
 =============================================
-1. XOOPS 2.7.4 (Smarty 4/5) compatibility: templates no longer use an unregistered modifier
-2. Accessibility: labels on the admin sort and enabled fields, front-end tabs switch with the arrow keys (plus Home/End) with complete screen reader attributes, a screen reader text for the lock icon, no skipped heading levels, and the zone page title now includes the zone name
-3. Admin tables scroll horizontally on narrow screens, and leftover Bootstrap 4 code was removed
+1. Compatible with XOOPS 2.7.4
+2. Accessibility: tabs can be switched with the arrow keys, and screen reader labels were added
 
 Categorized Links 1.0.0 (released 2026/11/12)
 =============================================
-1. Three-level management of zones, tabs and items: create, edit and delete in the admin area; deleting a parent also deletes its children and uploaded files
-2. Items are either external links (http/https only, optional new window) or uploaded files (common document and image types)
-3. The admin area is now a zone overview plus a zone workspace: click a zone name to open its workspace, switch zones from the drop-down at the top right, manage tabs on the left (quick add, collapsed-by-default sort panel) and links and uploaded files on the right, and return to the same tab after every change; sort numbers and enabled flags can be changed for a whole zone, tab or item list at once
-4. Front-end zone list and tabbed zone page that remembers the last opened tab
-5. Zones can have a passcode (stored hashed); after entering it once, visitors are not asked again in the same browsing session; changing the passcode asks again; module administrators never need it
-6. Preferences decide whether wrong passcodes lock the form, after how many attempts and for how many minutes; every wrong passcode waits 1 second
-7. Uploaded files are stored outside the web root and served only by the download script; files in a passcode zone cannot be downloaded before passing
-8. Site search covers only zones and tabs without a passcode
-9. Each tab can have its own passcode: independent of the zone passcode, both are required when both are set; visitors stay on the tab after entering it; wrong attempts are counted separately for zones and tabs but share the same preferences; files in a locked tab are protected too
-10. Upgrading from an earlier test version automatically adds the tab passcode column
+1. Three levels: zones, tabs and items; an item is an external link or an uploaded file; deleting a zone or tab also deletes its tabs, items and uploaded files
+2. Zones and tabs can each have a passcode, with a configurable lockout after wrong attempts
+3. Uploaded files are stored outside the web root and require the passcode before download
+4. Site search only covers zones and tabs without a passcode
