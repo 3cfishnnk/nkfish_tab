@@ -5,7 +5,7 @@ $modversion = [];
 $modversion['name'] = _MI_NKFISH_TAB_NAME;
 $modversion['version'] = '1.8.0';
 $modversion['description'] = _MI_NKFISH_TAB_DESC;
-$modversion['author'] = 'Your Name';
+$modversion['author'] = 'Nkfish';
 $modversion['credits'] = 'XOOPS Community, TadTools';
 $modversion['help'] = 'page=help';
 $modversion['license'] = 'GNU GPL 2.0';
