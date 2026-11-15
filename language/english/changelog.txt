@@ -1,3 +1,13 @@
+Categorized Links 1.8.0 (released 2026/11/15)
+=============================================
+1. Cards and image cards are redesigned to match the screenshot cards of the previous system: white background when no color swatch is set; cards with a swatch keep their swatch background
+2. Image card thumbnails are now a 4:3 box (100×75) on the left, filled and cropped, and zoom in slightly on hover; no zoom when the system asks for reduced motion; the type icon shown when there is no thumbnail stays centered and does not zoom
+3. Titles are bold and show at most two lines, ending with "…" when longer; descriptions show one line, ending with "…" when longer (the full text stays in the page for screen readers)
+4. The recommender line starts with a person icon and is purple when no color swatch is set; descriptions are now slate gray
+5. The heart now stays at the bottom right corner of the card regardless of text length
+6. When the external screenshot service cannot reach a site (for example a school NAS), its "404" image is no longer stored as the thumbnail; the site icon or type icon is used instead. For items already showing the "404" image, edit the item in the admin area and press "Fetch the thumbnail again"
+7. Text link, button and tile styles are unchanged; no table changes, just press "Update" in the module manager; if the page looks unchanged after updating, press Ctrl+F5 in the browser
+
 Categorized Links 1.7.0 (released 2026/11/14)
 =============================================
 1. Cards and image cards now have a heart at the bottom right: visitors can like an item and click again to take the like back, and the current number of likes is shown; other styles (text link, button, tile) show no heart

@@ -381,6 +381,8 @@ final class Thumb
     const SHOT_WAIT = 4;         // 截圖產生中時重試間隔秒數
     const SHOT_MIN_REMAIN = 5;   // 總時限至少還剩幾秒才繼續等
     const SHOT_MAX_RETRIES = 3;  // 安全上限：單次最多重試次數
+    /** 截圖服務連不到目標時以 200 回傳的固定「拍不到」圖（原始位元組 SHA-1）；2026-11-15 實測：600×450、11,049 位元組的灰底橘色「404」圖。服務換圖時在此補一筆 */
+    const SHOT_FAILED_SHA1 = ['a552b3d53526023b2d11db5093aea4de7c0dcfb3'];
 
     private static $deadline = 0.0;
     /** true 時單次連線逾時直接取剩餘時間（可小於 1 秒），不做「至少 1 秒」的進位；僅 screenshot 帶預算時使用 */
@@ -485,7 +487,7 @@ final class Thumb
 
     /**
      * 只做外部截圖：回傳 ['ok'=>bool,'name'=>string,'reason'=>string,'tries'=>int]。
-     * reason 可為 shot_pending（產生中）或 get／存檔的原因（blocked_address、timeout、too_large、not_image、write_failed…）。
+     * reason 可為 shot_pending（產生中）、shot_failed（服務回傳已知的失敗圖）或 get／存檔的原因（blocked_address、timeout、too_large、not_image、write_failed…）。
      * $wait 為 true 時產生中會等 4 秒重試（總時限 15 秒內）；不檢查偏好與連結主機（由呼叫端負責）。
      * $budgetSeconds 有給時，這次的總時限取 min(15, 預算)，且單次連線逾時不超過剩餘時間（預算 <= 0 直接回 timeout、不發請求）。
      */
@@ -509,6 +511,10 @@ final class Thumb
             $tries++;
             $r = self::get($shot, self::MAX_IMAGE);
             if ($r['ok']) {
+                if (in_array(sha1($r['body']), self::SHOT_FAILED_SHA1, true)) {
+                    // 服務的失敗圖：不存檔，當成失敗的候選（capture 會接著試網站圖示）
+                    return ['ok' => false, 'name' => '', 'reason' => 'shot_failed', 'tries' => $tries];
+                }
                 return self::storeImage($r['body']) + ['tries' => $tries];
             }
             if ($r['reason'] === 'shot_pending' && $wait && $retries < self::SHOT_MAX_RETRIES

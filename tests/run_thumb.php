@@ -676,6 +676,37 @@ $dnsMap['s.wordpress.com'] = ['10.0.0.9'];
 $r = Thumb::screenshot($pg, true);
 check('screenshot(): service host address checked', [false, 'blocked_address'], [$r['ok'], $r['reason']]);
 $dnsMap['s.wordpress.com'] = ['192.0.78.13'];
+
+// 截圖服務的「拍不到」失敗圖（2026-11-15 實測下載，mShots 連不到目標時以 200 回傳）：不存檔、改試網站圖示
+$failedShot = (string) file_get_contents(__DIR__ . '/fixtures/mshots_failed.jpg');
+check('failed shot fixture: sha1 is in SHOT_FAILED_SHA1', true, in_array(sha1($failedShot), Thumb::SHOT_FAILED_SHA1, true));
+check('failed shot fixture: 11049 bytes', 11049, strlen($failedShot));
+$thumbFiles = function () {
+    return count(glob(Storage::thumbDir() . '/*.{jpg,png,gif,webp,ico}', GLOB_BRACE) ?: []);
+};
+$table = [$shotKey($pg) => ['status' => 200, 'body' => $failedShot]];
+$before = $thumbFiles();
+$r = Thumb::screenshot($pg, true);
+check('failed shot screenshot(): not ok, shot_failed, no name', [false, 'shot_failed', ''], [$r['ok'], $r['reason'], $r['name']]);
+check('failed shot screenshot(): no new thumb file', $before, $thumbFiles());
+$table = $pageOnly + [$shotKey($pg) => ['status' => 200, 'body' => $failedShot], 'example.org/favicon.ico' => ['status' => 200, 'body' => $png1]];
+$resetCalls();
+$sleeps = [];
+$r = Thumb::capture($pg);
+check('failed shot capture: ok via site icon, not waiting', [true, false], [$r['ok'], $r['waiting']]);
+check('failed shot capture: favicon requested after the shot', true, (bool) array_filter($calls, function ($c) {
+    return substr($c['url'], -12) === '/favicon.ico';
+}));
+check('failed shot capture: stored file is not the failure image', true, !empty($r['name']) && is_file(Storage::thumbDir() . '/' . $r['name'])
+    && sha1((string) file_get_contents(Storage::thumbDir() . '/' . $r['name'])) !== sha1($failedShot) && pathinfo($r['name'], PATHINFO_EXTENSION) !== 'jpg');
+$rmName($r);
+if ($hasGd) {
+    $table = [$shotKey($pg) => ['status' => 200, 'body' => $jpgShot]];
+    $r = Thumb::screenshot($pg, true);
+    check('normal shot not mistaken for failure image', [true, ''], [$r['ok'], $r['reason']]);
+    $rmName($r);
+}
+
 Thumb::$sleeper = null;
 Thumb::$shotEnabled = null;
 
