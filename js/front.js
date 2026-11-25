@@ -134,4 +134,28 @@
   document.addEventListener('auxclick', function (ev) {
     if (ev.button === 1) { sendHit('item', hitItemOf(ev)); }
   });
+
+  /* 通關密碼欄的眼睛按鈕：切換 password / text。按鈕預設 hidden，有 JS 才顯示（逐步增強）。 */
+  function showEyes() {
+    var eyes = document.querySelectorAll('.ntb-eye');
+    for (var i = 0; i < eyes.length; i++) { eyes[i].hidden = false; }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showEyes);
+  } else {
+    showEyes();
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    var btn = t && t.closest ? t.closest('.ntb-eye') : null;
+    if (!btn) { return; }
+    ev.preventDefault();
+    var input = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!input) { return; }
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.setAttribute('aria-label', btn.getAttribute(show ? 'data-hide-label' : 'data-show-label') || '');
+    btn.classList.toggle('is-on', show);
+  });
 })();

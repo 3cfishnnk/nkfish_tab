@@ -261,6 +261,16 @@ a.ntb-tile:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border-color: curre
 .ntb-pass-form, .ntb-tab-pass-form { max-width: 24rem; margin: 16px auto; text-align: center; }
 .ntb-pass-form input.form-control, .ntb-tab-pass-form input.form-control { width: 100%; max-width: 16rem; margin-left: auto; margin-right: auto; text-align: center; }
 .ntb-pass-form .ntb-btn { margin-left: auto; margin-right: auto; }
+/* 通關密碼欄旁的眼睛按鈕（有 JS 才顯示；hidden 時完全不佔位） */
+.ntb-pass-field { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.ntb-pass-field input.form-control { width: auto; flex: 1 1 auto; margin-left: 0; margin-right: 0; }
+.ntb-eye { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid #ced4da; border-radius: 4px; background: #fff; color: #495057; cursor: pointer; }
+.ntb-eye[hidden] { display: none; }
+.ntb-eye:hover { background: #f1f3f5; }
+.ntb-eye:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
+.ntb-eye .ntb-eye-off { display: none; }
+.ntb-eye.is-on .ntb-eye-on { display: none; }
+.ntb-eye.is-on .ntb-eye-off { display: inline; }
 
 /* HTML 頁籤內容（內容已在存入時過濾，這裡只管基本排版） */
 .ntb-html { line-height: 1.7; overflow-wrap: anywhere; }

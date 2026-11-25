@@ -1,3 +1,8 @@
+Categorized Links 1.9.0 (released 2026/11/25)
+=============================================
+1. New "eye" button beside the front-end passcode fields (zones and locked tabs): press it to show or hide what you typed before submitting
+2. After updating, press "Update" in the module manager and Ctrl+F5 in the browser
+
 Categorized Links 1.8.0 (released 2026/11/15)
 =============================================
 1. Cards and image cards redesigned: 4:3 thumbnail on the left, bold title (up to two lines), person icon before the recommender, one-line description, heart fixed at the bottom right

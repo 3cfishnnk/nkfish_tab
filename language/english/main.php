@@ -10,6 +10,8 @@ define('_MD_NKFISH_TAB_HTML_EMPTY', 'This tab has no content yet');
 define('_MD_NKFISH_TAB_NO_TABS', 'This zone has no tabs yet.');
 define('_MD_NKFISH_TAB_PASS_LABEL', 'Enter the zone passcode');
 define('_MD_NKFISH_TAB_PASS_SUBMIT', 'Submit');
+define('_MD_NKFISH_TAB_PASS_SHOW', 'Show passcode');
+define('_MD_NKFISH_TAB_PASS_HIDE', 'Hide passcode');
 define('_MD_NKFISH_TAB_PASS_WRONG', 'Wrong passcode');
 define('_MD_NKFISH_TAB_PASS_LOCKED', 'Too many wrong attempts. Please try again in %d minutes');
 define('_MD_NKFISH_TAB_PASS_TOKEN_ERROR', 'The form expired or is invalid. Please try again');

@@ -10,6 +10,8 @@ define('_MD_NKFISH_TAB_HTML_EMPTY', '此頁籤尚無內容');
 define('_MD_NKFISH_TAB_NO_TABS', '此專區尚無頁籤。');
 define('_MD_NKFISH_TAB_PASS_LABEL', '請輸入通關密碼');
 define('_MD_NKFISH_TAB_PASS_SUBMIT', '送出');
+define('_MD_NKFISH_TAB_PASS_SHOW', '顯示密碼');
+define('_MD_NKFISH_TAB_PASS_HIDE', '隱藏密碼');
 define('_MD_NKFISH_TAB_PASS_WRONG', '通關密碼錯誤');
 define('_MD_NKFISH_TAB_PASS_LOCKED', '輸錯次數過多，請 %d 分鐘後再試');
 define('_MD_NKFISH_TAB_PASS_TOKEN_ERROR', '表單已過期或不合法，請重新輸入');
