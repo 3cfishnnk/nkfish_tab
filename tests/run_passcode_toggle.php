@@ -42,6 +42,9 @@ check('eye buttons are type=button', 2, preg_match_all('/<button type="button" c
 check('eye buttons hidden by default', 2, preg_match_all('/class="ntb-eye" hidden /', $tpl));
 check('eye buttons start unpressed', 2, preg_match_all('/class="ntb-eye"[^>]*aria-pressed="false"/', $tpl));
 
+// spectra-scenario: tab-front / Wrong passcode reloads the form masked
+check('inputs never prefilled', 0, preg_match('/<input type="password"[^>]*value=/', $tpl));
+
 // 密碼欄本身不變
 check('inputs stay masked + named passcode', 2, preg_match_all('/<input type="password" id="ntb-(tab-)?passcode[^"]*" name="passcode"[^>]*required>/', $tpl));
 check('no font-awesome in front template', 0, preg_match('/fa-|font-awesome/i', $tpl));
