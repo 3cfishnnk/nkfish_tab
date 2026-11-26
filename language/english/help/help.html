@@ -64,14 +64,19 @@ No special measures necessary, follow the standard installation process – extr
         7. The preview in the visual editor only shows the number of likes and cannot be clicked.<br />
         8. Two new tables and one new column are added; press "Update" in the module manager for them to take effect.
     </p>
-<h4 class="odd">Click statistics (since 1.7.0)</h4>
+<h4 class="odd">Click statistics (since 1.7.0, completely redesigned in 1.10.0)</h4>
     <p class="even">
-        1. The admin menu "Click statistics" shows how zones and items are used: the last 30 days by default, up to 366 days, can be filtered by zone; the rankings also show the likes of each item.<br />
-        2. What is counted: zone opens, tab switches by visitors, link clicks and file downloads; the tab shown automatically when the page loads is not counted.<br />
-        3. The same visitor clicking the same target again within 30 seconds is counted once; visits by module administrators are not counted; content behind a passcode not yet entered is not counted.<br />
-        4. Dates follow the server time zone.<br />
-        5. Only daily totals are stored; no IP address, account or browser information is kept.<br />
-        6. After an item is deleted, its statistics are kept and marked "Deleted".
+        1. The admin menu "Click statistics" is a card-based dashboard: the last 30 days by default, up to 366 days; use the date shortcuts (today, last 7 days, last 30 days, this semester) and the zone, tab and item type filters.<br />
+        2. The dashboard has four layers from top to bottom: overview cards (with the percentage change against the previous period); trend charts (switch between daily, weekly and monthly, with the previous period drawn as a dashed line, plus a day-of-week breakdown); zone cards that you can click through to tabs and items, showing the click rate of each tab; and "Worth noticing" with four tabs: fastest growing, biggest decline, zero clicks and most liked.<br />
+        3. The "previous period" is the period of the same length immediately before the selected one.<br />
+        4. The item type filter uses the item's current type; if an item's type was changed, its past clicks are counted under the new type.<br />
+        5. A tab's click rate can exceed 100%, because item clicks may happen without a recorded tab switch (for example, in a tab that was already showing).<br />
+        6. The zero-click list includes enabled items inside disabled tabs or zones, to make clean-up easier; disabled items are not listed.<br />
+        7. What is counted: zone opens, tab switches by visitors, link clicks and file downloads; the tab shown automatically when the page loads is not counted.<br />
+        8. The same visitor clicking the same target again within 30 seconds is counted once; visits by module administrators are not counted; content behind a passcode not yet entered is not counted.<br />
+        9. Dates follow the server time zone.<br />
+        10. Only daily totals are stored; no IP address, account or browser information is kept.<br />
+        11. After an item is deleted, its statistics are kept and marked "Deleted".
     </p>
 <h4 class="odd">Tutorial</h4>
     <p class="even">

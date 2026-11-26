@@ -1,3 +1,12 @@
+Categorized Links 1.10.0 (released 2026/11/26)
+==============================================
+1. The admin "Click statistics" page is completely redesigned as a card-based dashboard
+2. New comparison with the previous period of the same length (percentage change), daily, weekly and monthly trend charts, and a day-of-week breakdown
+3. New date shortcuts (today, last 7 days, last 30 days, this semester) and filters by tab and item type
+4. Click through from a zone card to its tabs, with the click rate of each tab shown
+5. New "Worth noticing" lists: fastest growing, biggest decline, zero clicks, most liked
+6. After updating, press "Update" in the module manager and Ctrl+F5 in the browser
+
 Categorized Links 1.9.0 (released 2026/11/25)
 =============================================
 1. New "eye" button beside the front-end passcode fields (zones and locked tabs): press it to show or hide what you typed before submitting

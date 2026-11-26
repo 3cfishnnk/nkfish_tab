@@ -17,22 +17,30 @@ xoops_loadLanguage('admin', $xoopsModule->getVar('dirname'));
 $start = Request::getString('start', '', 'GET');
 $end = Request::getString('end', '', 'GET');
 $zone_id = Request::getInt('zone_id', 0, 'GET');
+$tab_id = Request::getInt('tab_id', 0, 'GET');
+$type = Request::getString('type', '', 'GET');
+$group = Request::getString('group', '', 'GET');
+$sort = Request::getString('sort', '', 'GET');
 
 /*-----------執行動作判斷區----------*/
 $range = Stat::range($start, $end, Stat::today());
 $zones = Zone::all();
-// 專區下拉只能選現有專區；不存在的編號當作全部專區
-$zoneIds = array_map(static fn($z) => (int) $z['zone_id'], $zones);
-if ($zone_id <= 0 || !in_array($zone_id, $zoneIds, true)) {
-    $zone_id = 0;
-}
-$report = Stat::report($range, $zone_id);
+// 參數正規化（不存在的專區／頁籤、未知的 type／group／sort 都回預設）集中在 Stat::filters
+$zoneRows = array_map(static fn($z) => ['zone_id' => (int) $z['zone_id'], 'title' => (string) $z['title']], $zones);
+$tabRows = Stat::allTabs();
+$filters = Stat::filters(['zone_id' => $zone_id, 'tab_id' => $tab_id, 'type' => $type, 'group' => $group, 'sort' => $sort], $zoneRows, $tabRows);
+$zone_id = $filters['zone_id'];
+$report = Stat::report($range, $filters);
 
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('range', $range);
 $xoopsTpl->assign('notice', 'invalid_range' === $range['notice'] ? _AM_NKFISH_TAB_STATS_INVALID_RANGE : '');
 $xoopsTpl->assign('zone_id', $zone_id);
-$xoopsTpl->assign('zones', array_map(static fn($z) => ['zone_id' => (int) $z['zone_id'], 'title' => (string) $z['title']], $zones));
+$xoopsTpl->assign('zones', $zoneRows);
+$xoopsTpl->assign('tabs', $tabRows);
+$xoopsTpl->assign('filters', $filters);
+$xoopsTpl->assign('presets', Stat::presets(Stat::today()));
+$xoopsTpl->assign('prior', $report['prior']);
 $xoopsTpl->assign('report', $report);
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/font-awesome/css/font-awesome.css');
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/tadtools/css/xoops_adm4.css');
