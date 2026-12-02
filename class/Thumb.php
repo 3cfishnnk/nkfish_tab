@@ -308,7 +308,6 @@ final class Thumb
         $w = imagesx($src);
         $h = imagesy($src);
         if ($w < 1 || $h < 1) {
-            imagedestroy($src);
             return $orig;
         }
         if (!imageistruecolor($src) && function_exists('imagepalettetotruecolor')) {
@@ -322,7 +321,9 @@ final class Thumb
         imagesavealpha($dst, true);
         imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-        imagedestroy($src);
+        // 不呼叫 imagedestroy()：PHP 8.0 起無作用，8.5 起會發出 Deprecated，
+        // 若在 ob_start() 內輸出會混進圖片位元組使縮圖損毀
+        unset($src);
 
         $alpha = false;
         if ($orig['ext'] !== 'jpg') {
@@ -347,13 +348,12 @@ final class Thumb
             $flat = imagecreatetruecolor($nw, $nh);
             imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
             imagecopy($flat, $dst, 0, 0, 0, 0, $nw, $nh);
-            imagedestroy($dst);
             $dst = $flat;
             $ok = imagejpeg($dst, null, 85);
             $res = ['ext' => 'jpg', 'mime' => 'image/jpeg'];
         }
         $out = ob_get_clean();
-        imagedestroy($dst);
+        unset($dst);
         if (!$ok || !is_string($out) || $out === '') {
             return $orig;
         }

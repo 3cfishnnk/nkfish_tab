@@ -1,3 +1,7 @@
+Categorized Links 1.10.1 (released 2026/12/02)
+==============================================
+1. PHP 8.5 support: fixed broken thumbnails for uploaded images on PHP 8.5 when error display is on (for example, XOOPS debug mode)
+
 Categorized Links 1.10.0 (released 2026/11/26)
 ==============================================
 1. The admin "Click statistics" page is completely redesigned as a card-based dashboard

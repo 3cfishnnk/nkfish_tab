@@ -510,7 +510,6 @@ $rmName($r);
 // 時間真的流逝：sleeper 讓總時限倒數；一直產生中時，睡完 4 秒後至少要剩 5 秒才再等
 // 15 秒預算：t≈0 請求→剩 15 等；t≈4 請求→剩 11 等；t≈8 請求→剩 7（<9）停 → 3 次請求、2 次等待
 $dlProp = new ReflectionProperty(Thumb::class, 'deadline');
-$dlProp->setAccessible(true);
 Thumb::$sleeper = function ($sec) use (&$sleeps, $dlProp) {
     $sleeps[] = $sec;
     $dlProp->setValue(null, $dlProp->getValue() - $sec);

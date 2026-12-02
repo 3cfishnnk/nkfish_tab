@@ -3,7 +3,7 @@ $modversion = [];
 
 //---模組基本資訊---//
 $modversion['name'] = _MI_NKFISH_TAB_NAME;
-$modversion['version'] = '1.10.0';
+$modversion['version'] = '1.10.1';
 $modversion['description'] = _MI_NKFISH_TAB_DESC;
 $modversion['author'] = 'Nkfish';
 $modversion['credits'] = 'XOOPS Community, TadTools';
@@ -14,7 +14,7 @@ $modversion['image'] = 'images/logo.png';
 $modversion['dirname'] = basename(__DIR__);
 
 //---模組狀態資訊---//
-$modversion['release_date'] = '2026-11-26';
+$modversion['release_date'] = '2026-12-02';
 $modversion['module_website_url'] = 'https://xoops.org';
 $modversion['module_website_name'] = 'XOOPS';
 $modversion['module_status'] = 'release';
