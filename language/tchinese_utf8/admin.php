@@ -143,6 +143,9 @@ define('_AM_NKFISH_TAB_TAB_COLUMNS_HELP', '前臺按鈕、卡片、圖片卡片�
 define('_AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID', '每列欄數只能是 1 到 6 的整數。');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE', '以獨立頁面顯示');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', '勾選後，前臺專區列表會連到不含網站佈景（沒有頁首選單與區塊）的獨立頁面。不勾選時列表連到一般專區頁；獨立頁面網址隨時都可使用。');
+define('_AM_NKFISH_TAB_ZONE_HIDDEN', '隱藏');
+define('_AM_NKFISH_TAB_ZONE_HIDDEN_HELP', '勾選後，模組首頁的專區列表與全站搜尋都不會出現這個專區；知道網址的人仍可進入。需要保密請設通關密碼。');
+define('_AM_NKFISH_TAB_ARIA_HIDDEN', '%s 隱藏');
 define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', '頁籤樣式');
 define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', '頁籤顏色');
 define('_AM_NKFISH_TAB_ZONE_TAB_HELP', '決定前臺這個專區頁籤列的外觀。樣式預設是「資料夾」（就是原本的樣子），顏色預設為不指定；選了顏色後，被選中的頁籤文字與色線都會用這個顏色。');

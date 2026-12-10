@@ -141,6 +141,9 @@ define('_AM_NKFISH_TAB_TAB_COLUMNS_HELP', 'How many buttons or cards sit in one 
 define('_AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID', 'Columns per row must be a whole number from 1 to 6.');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE', 'Show as a standalone page');
 define('_AM_NKFISH_TAB_ZONE_STANDALONE_HELP', 'When checked, the front zone list links to a standalone page without the site theme (no header, menu or blocks). When unchecked it links to the normal zone page; the standalone page address always works.');
+define('_AM_NKFISH_TAB_ZONE_HIDDEN', 'Hidden');
+define('_AM_NKFISH_TAB_ZONE_HIDDEN_HELP', 'When checked, this zone is left out of the module front zone list and site search; anyone with its address can still open it. Set a passcode if it must stay private.');
+define('_AM_NKFISH_TAB_ARIA_HIDDEN', '%s hidden');
 define('_AM_NKFISH_TAB_ZONE_TAB_STYLE', 'Tab bar style');
 define('_AM_NKFISH_TAB_ZONE_TAB_COLOR', 'Tab bar color');
 define('_AM_NKFISH_TAB_ZONE_TAB_HELP', 'Sets how the tab bar of this zone looks on the front end. The style defaults to Folder (the original look) and no color is set by default; when a color is chosen, the selected tab text and its line use that color.');

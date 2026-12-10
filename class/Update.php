@@ -8,6 +8,7 @@
 // chk_5／go_5：頁籤表新增 content_type（內容類型，預設 items）、html_content（HTML 頁面內容，既有列為空字串）。
 // chk_6／go_6：項目表新增 thumb_wait（截圖等待開始時間，0 表示沒在等）、thumb_tries（截圖已請求次數），既有項目皆為 0。
 // chk_7／go_7：新增 nkfish_tab_like（誰對哪個項目按讚）、nkfish_tab_stat（每日點擊合計）兩表，項目表新增 like_count（讚數，預設 0）。
+// chk_8／go_8：專區表新增 hidden（首頁列表與搜尋隱藏，預設 0 不隱藏）。
 
 namespace XoopsModules\Nkfish_tab;
 
@@ -235,5 +236,23 @@ class Update
         }
 
         return true;
+    }
+
+    /** 需要補專區 hidden 欄位時回傳 true（已存在回 false） */
+    public static function chk_8(): bool
+    {
+        return !self::hasColumn('nkfish_tab_zone', 'hidden');
+    }
+
+    /** 補專區 hidden 欄位；既有專區為 0（不隱藏）。欄位已存在直接回 true，可重複執行 */
+    public static function go_8($module = null): bool
+    {
+        global $xoopsDB;
+        if (self::hasColumn('nkfish_tab_zone', 'hidden')) {
+            return true;
+        }
+        $sql = 'ALTER TABLE `' . $xoopsDB->prefix('nkfish_tab_zone') . "` ADD `hidden` tinyint(1) NOT NULL DEFAULT 0 COMMENT '首頁列表與搜尋隱藏（網址仍可進入）'";
+
+        return (bool) $xoopsDB->queryF($sql);
     }
 }

@@ -50,6 +50,7 @@ check('清除', '', Rules::passHashFor($old, '', true));
 check('清除優先於新密碼', '', Rules::passHashFor($old, 'x', true));
 
 check('POST 且 token 有效放行', true, Zone::writeAllowed('POST', true));
+// spectra-scenario: tab-admin / Bulk save rejected without a valid token
 check('POST 但 token 無效拒絕', false, Zone::writeAllowed('POST', false));
 check('GET 即使 token 有效也拒絕', false, Zone::writeAllowed('GET', true));
 check('空方法拒絕', false, Zone::writeAllowed('', true));

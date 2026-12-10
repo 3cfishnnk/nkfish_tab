@@ -4,7 +4,7 @@ namespace XoopsModules\Nkfish_tab;
 
 /**
  * 專區管理（後台）。validate／writeAllowed 是純函式，可在 CLI 測試；其餘碰資料庫。
- * 輸入陣列鍵：title、description、sort、enabled、standalone、tab_style、tab_color、pass、clear。
+ * 輸入陣列鍵：title、description、sort、enabled、hidden、standalone、tab_style、tab_color、pass、clear。
  */
 final class Zone
 {
@@ -46,10 +46,10 @@ final class Zone
     public static function all(): array
     {
         $db = $GLOBALS['xoopsDB'];
-        $sql = 'SELECT z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`standalone`, COUNT(t.`tab_id`) AS tab_count,'
+        $sql = 'SELECT z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`hidden`, z.`standalone`, COUNT(t.`tab_id`) AS tab_count,'
             . ' (SELECT COUNT(*) FROM `' . self::table('item') . '` i INNER JOIN `' . self::table('tab') . '` t2 ON t2.`tab_id` = i.`tab_id` WHERE t2.`zone_id` = z.`zone_id`) AS item_count'
             . ' FROM `' . self::table('zone') . '` z LEFT JOIN `' . self::table('tab') . '` t ON t.`zone_id` = z.`zone_id`'
-            . ' GROUP BY z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`standalone`'
+            . ' GROUP BY z.`zone_id`, z.`title`, z.`description`, z.`pass_hash`, z.`sort`, z.`enabled`, z.`hidden`, z.`standalone`'
             . ' ORDER BY z.`sort`, z.`zone_id`';
         $res = $db->queryF($sql);
         $rows = [];
@@ -61,6 +61,7 @@ final class Zone
                 'has_pass' => ((string) $r['pass_hash']) !== '',
                 'sort' => (int) $r['sort'],
                 'enabled' => (int) $r['enabled'],
+                'hidden' => (int) $r['hidden'],
                 'standalone' => (int) $r['standalone'],
                 'tab_count' => (int) $r['tab_count'],
                 'item_count' => (int) $r['item_count'],
@@ -103,9 +104,9 @@ final class Zone
         $db = $GLOBALS['xoopsDB'];
         $now = time();
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
-        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `standalone`, `tab_style`, `tab_color`, `create_time`, `update_time`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('zone') . '` (`title`, `description`, `pass_hash`, `sort`, `enabled`, `hidden`, `standalone`, `tab_style`, `tab_color`, `create_time`, `update_time`) VALUES ('
             . "'" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape((string) ($in['description'] ?? '')) . "', '" . $db->escape($hash) . "', "
-            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['standalone']) ? 0 : 1) . ', '
+            . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (empty($in['hidden']) ? 0 : 1) . ', ' . (empty($in['standalone']) ? 0 : 1) . ', '
             . "'" . $db->escape(self::styleValue($in['tab_style'] ?? '')) . "', '" . $db->escape((string) ($in['tab_color'] ?? '')) . "', "
             . $now . ', ' . $now . ')';
         if (!$db->queryF($sql)) {
@@ -133,6 +134,7 @@ final class Zone
             . "`pass_hash` = '" . $db->escape($hash) . "', "
             . '`sort` = ' . self::sortValue($in['sort'] ?? 0) . ', `enabled` = ' . (empty($in['enabled']) ? 0 : 1)
             . ', `standalone` = ' . (empty($in['standalone']) ? 0 : 1)
+            . (array_key_exists('hidden', $in) ? ', `hidden` = ' . (empty($in['hidden']) ? 0 : 1) : '')
             . (array_key_exists('tab_style', $in) ? ", `tab_style` = '" . $db->escape(self::styleValue($in['tab_style'])) . "'" : '')
             . (array_key_exists('tab_color', $in) ? ", `tab_color` = '" . $db->escape((string) $in['tab_color']) . "'" : '')
             . ', `update_time` = ' . time() . ' WHERE `zone_id` = ' . (int) $id;
@@ -143,18 +145,30 @@ final class Zone
         return ['ok' => true, 'errors' => [], 'id' => (int) $id];
     }
 
-    /** 專區列表批次儲存排序與啟用；只更新有變動的列（含 update_time），回傳更新筆數 */
-    public static function bulkSave(array $sort, array $enabled): int
+    /**
+     * 專區列表批次儲存排序、啟用與隱藏；只更新有變動的列（含 update_time），每列最多一次 UPDATE，回傳更新筆數。
+     * $hidden 為被勾選「隱藏」的 id 清單（沒勾的視為不隱藏）；隱藏與啟用各自比對、互不影響。
+     */
+    public static function bulkSave(array $sort, array $enabled, array $hidden = []): int
     {
         $db = $GLOBALS['xoopsDB'];
-        $res = $db->queryF('SELECT `zone_id`, `sort`, `enabled` FROM `' . self::table('zone') . '`');
+        $res = $db->queryF('SELECT `zone_id`, `sort`, `enabled`, `hidden` FROM `' . self::table('zone') . '`');
         $current = [];
+        $currentHidden = [];
         while ($res && ($r = $db->fetchArray($res))) {
             $current[(int) $r['zone_id']] = ['sort' => (int) $r['sort'], 'enabled' => (int) $r['enabled']];
+            $currentHidden[(int) $r['zone_id']] = ['hidden' => (int) $r['hidden']];
+        }
+        $sets = [];
+        foreach (Bulk::plan($current, $sort, $enabled) as $id => $v) {
+            $sets[$id][] = '`sort` = ' . (int) $v['sort'] . ', `enabled` = ' . (int) $v['enabled'];
+        }
+        foreach (Bulk::planFlag($currentHidden, $hidden, 'hidden') as $id => $v) {
+            $sets[$id][] = '`hidden` = ' . (int) $v;
         }
         $n = 0;
-        foreach (Bulk::plan($current, $sort, $enabled) as $id => $v) {
-            $sql = 'UPDATE `' . self::table('zone') . '` SET `sort` = ' . (int) $v['sort'] . ', `enabled` = ' . (int) $v['enabled']
+        foreach ($sets as $id => $parts) {
+            $sql = 'UPDATE `' . self::table('zone') . '` SET ' . implode(', ', $parts)
                 . ', `update_time` = ' . time() . ' WHERE `zone_id` = ' . (int) $id;
             if ($db->queryF($sql)) {
                 $n++;

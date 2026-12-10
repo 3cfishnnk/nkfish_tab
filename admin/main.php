@@ -22,6 +22,7 @@ function nkfish_tab_zone_input(): array
         'description' => Request::getText('description', '', 'POST'),
         'sort' => Request::getInt('sort', 0, 'POST'),
         'enabled' => Request::getInt('enabled', 0, 'POST'),
+        'hidden' => Request::getInt('hidden', 0, 'POST'),
         'standalone' => Request::getInt('standalone', 0, 'POST'),
         'tab_style' => Request::getString('tab_style', '', 'POST'),
         'tab_color' => Request::getString('tab_color', '', 'POST'),
@@ -72,7 +73,7 @@ $zone_id = Request::getInt('zone_id');
 switch ($op) {
     case 'zone_create':
         $now_op = 'zone_admin_form';
-        nkfish_tab_zone_form(['title' => '', 'description' => '', 'sort' => 0, 'enabled' => 1, 'standalone' => 0, 'tab_style' => 'folder', 'tab_color' => ''], 0, [], false);
+        nkfish_tab_zone_form(['title' => '', 'description' => '', 'sort' => 0, 'enabled' => 1, 'hidden' => 0, 'standalone' => 0, 'tab_style' => 'folder', 'tab_color' => ''], 0, [], false);
         break;
 
     case 'zone_edit':
@@ -87,6 +88,7 @@ switch ($op) {
             'description' => (string) $row['description'],
             'sort' => (int) $row['sort'],
             'enabled' => (int) $row['enabled'],
+            'hidden' => (int) ($row['hidden'] ?? 0),
             'standalone' => (int) $row['standalone'],
             'tab_style' => (string) ($row['tab_style'] ?? ''),
             'tab_color' => (string) ($row['tab_color'] ?? ''),
@@ -132,7 +134,7 @@ switch ($op) {
 
     case 'zone_sort':
         nkfish_tab_require_write();
-        $n = Zone::bulkSave(Request::getArray('sort', [], 'POST'), Request::getArray('enabled', [], 'POST'));
+        $n = Zone::bulkSave(Request::getArray('sort', [], 'POST'), Request::getArray('enabled', [], 'POST'), Request::getArray('hidden', [], 'POST'));
         redirect_header('main.php', 2, sprintf(_AM_NKFISH_TAB_BULK_SAVED, $n));
         exit;
 

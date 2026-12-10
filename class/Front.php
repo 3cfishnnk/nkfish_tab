@@ -12,7 +12,7 @@ final class Front
     /** 啟用的專區，依 sort, zone_id；每筆含 has_pass（不回傳 pass_hash 本身） */
     public static function zones(): array
     {
-        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone`, `tab_style`, `tab_color` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 ORDER BY `sort`, `zone_id`');
+        $rows = self::fetchAll('SELECT `zone_id`, `title`, `description`, `pass_hash`, `sort`, `standalone`, `tab_style`, `tab_color` FROM `' . self::table('nkfish_tab_zone') . '` WHERE `enabled` = 1 AND `hidden` = 0 ORDER BY `sort`, `zone_id`');
 
         return array_map([self::class, 'zoneView'], self::orderBySort($rows, 'zone_id'));
     }

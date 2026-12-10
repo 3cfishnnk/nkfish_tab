@@ -52,7 +52,12 @@ function xoops_module_update_nkfish_tab(\XoopsModule $module, $old_version)
         return false;
     }
 
-    // 日後新增調整時，寫成 Update::chk_8() / go_8()，在此依序呼叫（寫法同上）。
+    // 專區隱藏旗標 hidden（既有專區皆為 0 不隱藏）：欄位不存在才補
+    if (Update::chk_8() && !Update::go_8($module)) {
+        return false;
+    }
+
+    // 日後新增調整時，寫成 Update::chk_9() / go_9()，在此依序呼叫（寫法同上）。
 
     // 補建檔案目錄與保護檔（只補缺的，既有資料與檔案保留）。失敗不擋升級，上傳時還會再試
     Storage::ensureDir();

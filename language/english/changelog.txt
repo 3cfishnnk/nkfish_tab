@@ -1,3 +1,9 @@
+Categorized Links 1.11.0 (released 2026/12/10)
+==============================================
+1. Zones can be set as "Hidden": they are left out of the module front zone list and site search, but anyone with the address can still open them (set a passcode if a zone must stay private)
+2. The admin zone overview has a new "Hidden" checkbox column, saved together with sort and enabled; the zone edit form has the same setting
+3. After updating, press "Update" in the module manager
+
 Categorized Links 1.10.1 (released 2026/12/02)
 ==============================================
 1. PHP 8.5 support: fixed broken thumbnails for uploaded images on PHP 8.5 when error display is on (for example, XOOPS debug mode)

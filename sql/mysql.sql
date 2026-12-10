@@ -10,6 +10,7 @@ CREATE TABLE `nkfish_tab_zone` (
   `standalone` tinyint(1) NOT NULL DEFAULT 0 COMMENT '以獨立頁面顯示',
   `tab_style` varchar(16) NOT NULL DEFAULT 'folder' COMMENT '頁籤列樣式：folder／underline／topline／topline_fade',
   `tab_color` varchar(16) NOT NULL DEFAULT '' COMMENT '頁籤色票 key，空字串表示預設藍',
+  `hidden` tinyint(1) NOT NULL DEFAULT 0 COMMENT '首頁列表與搜尋隱藏（網址仍可進入）',
   PRIMARY KEY (`zone_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

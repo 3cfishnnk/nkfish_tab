@@ -1,7 +1,7 @@
 <?php
 // 網站搜尋程式。函式名稱格式：<模組資料夾>_search，並登記在 xoops_version.php
-// 搜尋範圍（tab-front: Search scope）：只搜尋「項目、所屬頁籤、所屬專區皆啟用，且專區與頁籤都沒有通關密碼」的項目標題與說明。
-// 有密碼的專區或頁籤內容一律不出現在搜尋結果，避免繞過密碼看到清單。
+// 搜尋範圍（tab-front: Search scope）：只搜尋「項目、所屬頁籤、所屬專區皆啟用，專區未隱藏，且專區與頁籤都沒有通關密碼」的項目標題與說明。
+// 有密碼的專區或頁籤內容一律不出現在搜尋結果，避免繞過密碼看到清單；隱藏的專區也不出現，只有知道網址的人進得去。
 
 function nkfish_tab_search($queryarray, $andor, $limit, $offset, $userid)
 {
@@ -15,7 +15,7 @@ function nkfish_tab_search($queryarray, $andor, $limit, $offset, $userid)
         . ' FROM `' . $xoopsDB->prefix('nkfish_tab_item') . '` i'
         . ' INNER JOIN `' . $xoopsDB->prefix('nkfish_tab_tab') . '` t ON t.`tab_id` = i.`tab_id`'
         . ' INNER JOIN `' . $xoopsDB->prefix('nkfish_tab_zone') . '` z ON z.`zone_id` = t.`zone_id`'
-        . " WHERE i.`enabled` = 1 AND t.`enabled` = 1 AND z.`enabled` = 1 AND z.`pass_hash` = '' AND t.`pass_hash` = ''";
+        . " WHERE i.`enabled` = 1 AND t.`enabled` = 1 AND z.`enabled` = 1 AND z.`hidden` = 0 AND z.`pass_hash` = '' AND t.`pass_hash` = ''";
     if (0 !== $userid) {
         $sql .= ' AND i.`uid` = ' . $userid;
     }
