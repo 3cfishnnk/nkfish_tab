@@ -56,6 +56,7 @@
                 <option value="green"<{if $zone.tab_color == 'green'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TABCOLOR_GREEN}></option>
                 <option value="teal"<{if $zone.tab_color == 'teal'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TABCOLOR_TEAL}></option>
                 <option value="slate"<{if $zone.tab_color == 'slate'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TABCOLOR_SLATE}></option>
+                <option value="brown"<{if $zone.tab_color == 'brown'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TABCOLOR_BROWN}></option>
             </select>
             <span id="zone_tab_color_swatch" class="ntb-swatch<{if $zone.tab_color}> ntb-tabcolor-<{$zone.tab_color|escape}><{/if}>" aria-hidden="true"></span>
         </div>

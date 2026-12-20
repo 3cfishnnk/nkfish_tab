@@ -23,6 +23,7 @@ define('_MD_NKFISH_TAB_TAB_PASS_LABEL', '此頁籤需要通關密碼，請輸入
 define('_MD_NKFISH_TAB_NEED_PASS_SR', '（需要通關密碼）');
 define('_MD_NKFISH_TAB_RECOMMENDER', '推薦人：');
 define('_MD_NKFISH_TAB_EDITOR_OFF_LABEL', '已停用');
+define('_MD_NKFISH_TAB_NEW_WINDOW_HINT', '(另開新視窗)');
 
 // 卡片項目的愛心按鈕
 define('_MD_NKFISH_TAB_LIKE_LABEL', '按讚（目前 %d 個讚）');

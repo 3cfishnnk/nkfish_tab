@@ -519,7 +519,7 @@
   }
 
   // 3.4 拖曳排序：只以把手（.ntbe-handle）拖曳，放開即送出整串順序，失敗時還原
-  // 範圍：頁籤列為單一清單；預覽的項目依樣式分成多個群組容器（.ntb-items／.ntb-tiles／.ntb-grid），
+  // 範圍：頁籤列為單一清單；預覽的項目依樣式分成多個群組容器（.ntb-items／.ntb-tiles／.ntb-grid；分欄清單版面只有一個 .ntb-collist），
   // 群組共用同一個 Sortable group，可跨群組拖曳，送出的是整個頁籤全部項目由上而下（DOM 順序）的 id；
   // 成功後以回傳的 html 換預覽，由伺服器重新依樣式成組
   function sortModule(editor) {
@@ -629,7 +629,7 @@
       }
       if (tabList && !tabSorter) { tabSorter = S.create(tabList, opts('tab', tabList)); }
       if (previewArea) {
-        qsa(previewArea, '.ntb-items, .ntb-tiles, .ntb-grid').forEach(function (grp) {
+        qsa(previewArea, '.ntb-items, .ntb-tiles, .ntb-grid, .ntb-collist').forEach(function (grp) {
           sorters.push(S.create(grp, opts('item', previewArea, { group: 'ntbe-items' })));
         });
       }

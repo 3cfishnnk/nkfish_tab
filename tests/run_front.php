@@ -118,6 +118,7 @@ $shape = static function ($groups) {
         return [$g['style'], array_column($g['items'], 'title')];
     }, $groups);
 };
+// spectra-scenario: tab-item-style / Mixed styles in one tab
 check('mixed: three groups in order', [['card', ['A', 'B']], ['image_card', ['C']], ['button', ['D', 'E', 'F']]], $shape($gm[0]['groups']));
 check('mixed: items still kept', ['A', 'B', 'C', 'D', 'E', 'F'], array_column($gm[0]['items'], 'title'));
 check('all text (incl. invalid style) -> one group', [['text', ['t1', 't2', 't3']]], $shape($gm[1]['groups']));
@@ -126,6 +127,27 @@ $gc = Front::group([['tab_id' => 1, 'title' => 'a', 'sort' => 1, 'columns' => '6
     ['tab_id' => 3, 'title' => 'c', 'sort' => 3, 'columns' => 'x'], ['tab_id' => 4, 'title' => 'd', 'sort' => 4]], []);
 check('group columns: 合法值保留、不合法或缺值退回 3', [6, 3, 3, 3], array_column($gc, 'columns'));
 check('non-adjacent same style splits', ['card', 'text', 'card'], array_column(Front::groupByStyle([['display_style' => 'card'], ['display_style' => 'text'], ['display_style' => 'card']]), 'style'));
+// 項目版面：columns 為單一群組、保持排序；其餘同 groupByStyle
+$li = [['display_style' => 'card', 'title' => 'A'], ['display_style' => 'button', 'title' => 'B'], ['display_style' => 'text', 'title' => 'C']];
+// spectra-scenario: tab-item-style / Mixed item styles become one list
+check('layoutGroups columns 單一群組', [['style' => 'columns', 'items' => $li]], Front::layoutGroups($li, 'columns'));
+check('layoutGroups columns 無項目', [], Front::layoutGroups([], 'columns'));
+check('layoutGroups mixed／不認得的值依樣式分組', [['card', 'button', 'text'], ['card', 'button', 'text']], [array_column(Front::layoutGroups($li, 'mixed'), 'style'), array_column(Front::layoutGroups($li, 'bogus'), 'style')]);
+$gl = Front::group([
+    ['tab_id' => 1, 'title' => 'a', 'sort' => 1, 'layout' => 'columns'],
+    ['tab_id' => 2, 'title' => 'b', 'sort' => 2, 'layout' => 'bogus'],
+    ['tab_id' => 3, 'title' => 'c', 'sort' => 3],
+    ['tab_id' => 4, 'title' => 'd', 'sort' => 4, 'layout' => 'columns', 'content_type' => 'html', 'html_content' => '<p>x</p>'],
+    ['tab_id' => 5, 'title' => 'e', 'sort' => 5, 'layout' => 'columns', 'pass_hash' => 'h'],
+], [
+    ['item_id' => 2, 'tab_id' => 1, 'title' => '乙', 'sort' => 2, 'display_style' => 'card'],
+    ['item_id' => 1, 'tab_id' => 1, 'title' => '甲', 'sort' => 1, 'display_style' => 'button'],
+    ['item_id' => 3, 'tab_id' => 4, 'title' => '丙', 'sort' => 1],
+    ['item_id' => 4, 'tab_id' => 5, 'title' => '丁', 'sort' => 1],
+], [5]);
+check('group 帶 layout，不認得與缺少時為 mixed', ['columns', 'mixed', 'mixed', 'columns', 'columns'], array_column($gl, 'layout'));
+check('group columns 單一群組依排序', [['columns'], ['甲', '乙']], [array_column($gl[0]['groups'], 'style'), array_column($gl[0]['groups'][0]['items'], 'title')]);
+check('group html 與上鎖頁籤沒有群組', [[], []], [$gl[3]['groups'], $gl[4]['groups']]);
 check('empty tab groups empty', [], Front::group([['tab_id' => 1, 'title' => 'e', 'sort' => 1]], [])[0]['groups']);
 
 // return_to 白名單：只有完全等於 'page' 才回獨立頁，其他任何值（含網址、大小寫變形、空白）一律回一般專區頁

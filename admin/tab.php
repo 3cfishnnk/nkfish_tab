@@ -1,6 +1,7 @@
 <?php
 // 後台頁籤的表單與寫入（列表畫面在 zone.php 專區工作台）。寫入邏輯都在 class/Tab.php 與 class/Cascade.php；導向網址由 class/Workspace.php 決定
 use Xmf\Request;
+use XoopsModules\Nkfish_tab\Front;
 use XoopsModules\Nkfish_tab\Rules;
 use XoopsModules\Nkfish_tab\Tab;
 use XoopsModules\Nkfish_tab\Workspace;
@@ -18,7 +19,7 @@ xoops_loadLanguage('admin', $xoopsModule->getVar('dirname'));
 // 從 POST 取頁籤表單欄位
 function nkfish_tab_tab_input(): array
 {
-    return [
+    $in = [
         'title' => Request::getString('title', '', 'POST'),
         'sort' => Request::getInt('sort', 0, 'POST'),
         'enabled' => Request::getInt('enabled', 0, 'POST'),
@@ -29,6 +30,12 @@ function nkfish_tab_tab_input(): array
         // HTML 內容不在這裡過濾（保留標籤），由 Tab 以 HTMLPurifier 過濾後才存
         'html_content' => (string) Request::getText('html_content', '', 'POST'),
     ];
+    // 沒送出版面時不帶鍵：新增用 mixed、修改維持原值（見 Tab）
+    if (Request::hasVar('layout', 'POST')) {
+        $in['layout'] = Request::getString('layout', '', 'POST');
+    }
+
+    return $in;
 }
 
 // 錯誤碼 → 語系文字
@@ -38,6 +45,7 @@ function nkfish_tab_tab_error_texts(array $codes): array
         'title_required' => _AM_NKFISH_TAB_ERR_TAB_TITLE_REQUIRED,
         'title_too_long' => _AM_NKFISH_TAB_ERR_TAB_TITLE_TOO_LONG,
         'columns_invalid' => _AM_NKFISH_TAB_ERR_TAB_COLUMNS_INVALID,
+        'layout_invalid' => _AM_NKFISH_TAB_ERR_TAB_LAYOUT_INVALID,
         'content_type_invalid' => _AM_NKFISH_TAB_ERR_TAB_CONTENT_TYPE_INVALID,
         'html_too_long' => _AM_NKFISH_TAB_ERR_TAB_HTML_TOO_LONG,
         'html_filter_unavailable' => _AM_NKFISH_TAB_ERR_TAB_HTML_FILTER_UNAVAILABLE,
@@ -84,6 +92,7 @@ function nkfish_tab_tab_form(array $zone, array $tab, int $id, array $errorCodes
     nkfish_tab_tab_common($zone);
     // 欄數不合法（送出被拒時）表單改回預設 3，避免下拉沒有對應選項
     $tab['columns'] = Rules::validColumns($tab['columns'] ?? 3) ? (int) $tab['columns'] : 3;
+    $tab['layout'] = Front::layoutOf($tab['layout'] ?? 'mixed');
     $tab['content_type'] = ($tab['content_type'] ?? 'items') === 'html' ? 'html' : 'items';
     $tab['html_content'] = (string) ($tab['html_content'] ?? '');
     $xoopsTpl->assign('tab', $tab);
@@ -116,7 +125,7 @@ $back = Workspace::url($zone_id, $tab_id > 0 ? $tab_id : null);
 switch ($op) {
     case 'tab_create':
         $now_op = 'tab_admin_form';
-        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1, 'columns' => 3, 'content_type' => 'items', 'html_content' => ''], 0, []);
+        nkfish_tab_tab_form($zoneRow, ['title' => '', 'sort' => 0, 'enabled' => 1, 'columns' => 3, 'layout' => 'mixed', 'content_type' => 'items', 'html_content' => ''], 0, []);
         break;
 
     case 'tab_quick_store':
@@ -141,6 +150,7 @@ switch ($op) {
             'sort' => (int) $tabRow['sort'],
             'enabled' => (int) $tabRow['enabled'],
             'columns' => (int) $tabRow['columns'],
+            'layout' => (string) ($tabRow['layout'] ?? 'mixed'),
             'content_type' => (string) ($tabRow['content_type'] ?? 'items'),
             'html_content' => (string) ($tabRow['html_content'] ?? ''),
         ], $tab_id, [], ((string) $tabRow['pass_hash']) !== '');

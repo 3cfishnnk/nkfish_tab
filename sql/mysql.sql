@@ -24,6 +24,7 @@ CREATE TABLE `nkfish_tab_tab` (
   `columns` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '每列欄數 1-6',
   `content_type` varchar(10) NOT NULL DEFAULT 'items' COMMENT '頁籤內容類型 items/html',
   `html_content` mediumtext NOT NULL COMMENT 'HTML 頁面內容（已過濾）',
+  `layout` varchar(10) NOT NULL DEFAULT 'mixed' COMMENT '項目版面 mixed（依各項目樣式）/columns（分欄清單）',
   PRIMARY KEY (`tab_id`),
   KEY `zone_id` (`zone_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

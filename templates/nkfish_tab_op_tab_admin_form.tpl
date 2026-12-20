@@ -1,4 +1,4 @@
-<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled, columns, content_type, html_content）、html_editor_html（編輯器表單元件 HTML）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
+<{* 後台頁籤表單。變數：zone（zone_id, title）、back_url、overview_url、tab（title, sort, enabled, columns, layout, content_type, html_content）、html_editor_html（編輯器表單元件 HTML）、tab_id、has_pass、errors、next_op、token_form、action_file *}>
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb mb-0 ntb-ws-crumb">
         <li class="breadcrumb-item"><a href="<{$overview_url}>"><{$smarty.const._AM_NKFISH_TAB_WS_OVERVIEW}></a></li>
@@ -57,6 +57,14 @@
             <{section name=c start=1 loop=7}><option value="<{$smarty.section.c.index}>"<{if $tab.columns == $smarty.section.c.index}> selected<{/if}>><{$smarty.section.c.index}></option><{/section}>
         </select>
         <div class="form-text"><{$smarty.const._AM_NKFISH_TAB_TAB_COLUMNS_HELP}></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="tab_layout"><{$smarty.const._AM_NKFISH_TAB_TAB_LAYOUT}></label>
+        <select class="form-select" id="tab_layout" name="layout" aria-describedby="tab_layout_help">
+            <option value="mixed"<{if $tab.layout|default:'mixed' != 'columns'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TAB_LAYOUT_MIXED}></option>
+            <option value="columns"<{if $tab.layout|default:'mixed' == 'columns'}> selected<{/if}>><{$smarty.const._AM_NKFISH_TAB_TAB_LAYOUT_COLUMNS}></option>
+        </select>
+        <div class="form-text" id="tab_layout_help"><{$smarty.const._AM_NKFISH_TAB_TAB_LAYOUT_HELP}></div>
     </div>
     <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="tab_enabled" name="enabled" value="1"<{if $tab.enabled}> checked<{/if}>>

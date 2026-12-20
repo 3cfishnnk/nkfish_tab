@@ -63,7 +63,7 @@ final class EditorApi
 
     /**
      * 編排頁用的頁籤資料：含停用項目，網址已加模組根目錄前綴。
-     * 回傳 tab_id、title、columns、items（itemView 加 enabled）、groups（groupByStyle）；頁籤不存在回 null。
+     * 回傳 tab_id、title、columns、layout、tab_color（專區頁籤色票，空字串表示沒選）、items（itemView 加 enabled）、groups（Front::layoutGroups）；頁籤不存在回 null。
      *
      * @param array $override item_id => 欄位陣列：套用在該項目的記憶體副本上（預覽草稿用，不寫入）
      */
@@ -87,16 +87,38 @@ final class EditorApi
             $items[] = $v;
         }
         $columns = Rules::validColumns($tab['columns'] ?? 3) ? (int) $tab['columns'] : 3;
+        $layout = Front::layoutOf($tab['layout'] ?? 'mixed');
+        $zone = Zone::find((int) $tab['zone_id']);
+        $color = (string) ($zone['tab_color'] ?? '');
 
         return [
             'tab_id' => $tabId,
             'title' => (string) $tab['title'],
             'columns' => $columns,
+            'layout' => $layout,
+            'tab_color' => Rules::validTabColor($color) ? $color : '',
             'items' => $items,
-            'groups' => Front::groupByStyle($items),
+            'groups' => Front::layoutGroups($items, $layout),
             'content_type' => $isHtml ? 'html' : 'items',
             'html_content' => $isHtml ? (string) ($tab['html_content'] ?? '') : '',
         ];
+    }
+
+    /**
+     * 項目預覽的外框：ntb-tabs ntbe-preview（不含 ntb-js）與 is-active 面板；專區有頁籤顏色時加 ntb-tabcolor-<key>，
+     * 分欄清單版面在最上方加一段提示（前臺不顯示）。純字串組裝，不碰資料庫。
+     */
+    public static function previewWrap(array $view, string $inner): string
+    {
+        $color = (string) ($view['tab_color'] ?? '');
+        $class = 'ntb-tabs ntbe-preview' . ($color !== '' && Rules::validTabColor($color) ? ' ntb-tabcolor-' . $color : '');
+        $note = '';
+        if (($view['layout'] ?? 'mixed') === 'columns') {
+            $text = defined('_AM_NKFISH_TAB_EDITOR_COLUMNS_NOTE') ? (string) constant('_AM_NKFISH_TAB_EDITOR_COLUMNS_NOTE') : '此頁籤使用「分欄清單」版面：只顯示標題，不套用各項目的樣式與顏色。';
+            $note = '<p class="ntb-muted ntbe-layout-note">' . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+        }
+
+        return '<div class="' . $class . '"><div class="ntb-tabpanel is-active">' . $note . $inner . '</div></div>';
     }
 
     /** HTML 頁籤的編輯頁籤內容連結（相對於 admin/） */
@@ -166,6 +188,12 @@ final class EditorApi
                 $out .= '<ul class="ntb-items">';
                 foreach ($g['items'] as $i) {
                     $out .= '<li class="ntb-item ntb-item-' . $e($i['type']) . '"' . $attr($i) . '><a class="ntb-item-link" href="' . $e($i['href']) . '">' . $e($i['title']) . '</a></li>';
+                }
+                $out .= '</ul>';
+            } elseif ($style === 'columns') {
+                $out .= '<ul class="ntb-collist ntb-cols-' . (int) $view['columns'] . '">';
+                foreach ($g['items'] as $i) {
+                    $out .= '<li class="ntb-col-item ntb-item-' . $e($i['type']) . '"' . $attr($i) . '><a class="ntb-col-link" href="' . $e($i['href']) . '">' . $e($i['title']) . '</a></li>';
                 }
                 $out .= '</ul>';
             } elseif ($style === 'tile') {

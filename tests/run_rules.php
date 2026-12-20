@@ -150,10 +150,14 @@ foreach (['folder', 'underline', 'topline', 'topline_fade'] as $s) {
 check('validTabStyle 空字串不算', false, Rules::validTabStyle(''));
 check('validTabStyle 尾端空白', false, Rules::validTabStyle('folder '));
 check('TAB_STYLES 四種', 4, count(Rules::TAB_STYLES));
-foreach (['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate'] as $c) {
+foreach (['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate', 'brown'] as $c) {
     check('validTabColor ' . $c, true, Rules::validTabColor($c));
 }
-check('TAB_COLORS 九色', 9, count(Rules::TAB_COLORS));
+check('TAB_COLORS 十色', 10, count(Rules::TAB_COLORS));
+// 頁籤項目版面
+foreach (['mixed' => true, 'columns' => true, 'Columns' => false, 'grid' => false, '' => false, 'columns ' => false] as $l => $e) {
+    check('validTabLayout ' . var_export($l, true), $e, Rules::validTabLayout((string) $l));
+}
 check('validTabColor 空字串', true, Rules::validTabColor(''));
 check('validTabColor pink 是項目色', false, Rules::validTabColor('pink'));
 check('validTabColor gray 是項目色', false, Rules::validTabColor('gray'));
@@ -162,6 +166,7 @@ check('validTabColor Blue 大小寫敏感', false, Rules::validTabColor('Blue'))
 check('Rules::COLORS 仍是八色', ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'teal', 'gray'], Rules::COLORS);
 
 // Example: column count validation（規格 Tab column count）＋邊界
+// spectra-scenario: tab-item-style / Column count validated on save / column count validation
 foreach ([[1, true], [6, true], [0, false], [7, false], ['abc', false]] as [$v, $e]) {
     check('column count validation ' . var_export($v, true), $e, Rules::validColumns($v));
 }

@@ -160,7 +160,7 @@ function nkfish_tab_ajax_clean_draft($raw): array
 }
 
 /**
- * 預覽 HTML：以前臺共用片段樣板渲染 groups，外框 ntb-tabs ntbe-preview（不含 ntb-js）與 is-active 面板由這裡包上。
+ * 預覽 HTML：以前臺共用片段樣板渲染 groups，外框 ntb-tabs ntbe-preview（不含 ntb-js）與 is-active 面板由 EditorApi::previewWrap 包上。
  * ajax.php（EditorApi 的 renderer）與 editor.php（第一次載入）共用，確保兩處輸出一致。
  * 用獨立的 XoopsTpl，不污染頁面本身的樣板變數。
  */
@@ -172,9 +172,7 @@ function nkfish_tab_editor_render_preview(array $view, bool $editor = true): str
     $tpl->assign('columns', (int) $view['columns']);
     $tpl->assign('editor', $editor ? 1 : 0);
 
-    return '<div class="ntb-tabs ntbe-preview"><div class="ntb-tabpanel is-active">'
-        . $tpl->fetch('db:nkfish_tab_op_zone_groups.tpl')
-        . '</div></div>';
+    return \XoopsModules\Nkfish_tab\EditorApi::previewWrap($view, $tpl->fetch('db:nkfish_tab_op_zone_groups.tpl'));
 }
 
 // 存檔成功後的導向訊息：縮圖處理異常時附在「已儲存」之後，讓管理者看得到

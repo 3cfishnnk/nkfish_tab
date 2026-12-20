@@ -34,6 +34,8 @@ check('前後空白不算長度', [], Zone::validate(['title' => ' ' . str_repea
 check('樣式顏色合法', [], Zone::validate(['title' => 'a', 'tab_style' => 'underline', 'tab_color' => 'red']));
 check('樣式顏色皆空', [], Zone::validate(['title' => 'a', 'tab_style' => '', 'tab_color' => '']));
 check('樣式 pill 不合法', ['tab_style_invalid'], Zone::validate(['title' => 'a', 'tab_style' => 'pill']));
+// spectra-scenario: tab-admin / Invalid tab bar settings rejected / submitted values
+check('顏色 brown 合法', [], Zone::validate(['title' => 'a', 'tab_style' => 'underline', 'tab_color' => 'brown']));
 check('顏色 gold 不合法', ['tab_color_invalid'], Zone::validate(['title' => 'a', 'tab_color' => 'gold']));
 check('顏色 pink 不合法（pink 是項目色）', ['tab_color_invalid'], Zone::validate(['title' => 'a', 'tab_style' => 'underline', 'tab_color' => 'pink']));
 check('樣式 Folder 大小寫敏感不合法', ['tab_style_invalid'], Zone::validate(['title' => 'a', 'tab_style' => 'Folder']));

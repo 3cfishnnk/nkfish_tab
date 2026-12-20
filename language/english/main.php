@@ -24,6 +24,7 @@ define('_MD_NKFISH_TAB_NEED_PASS_SR', '(passcode required)');
 
 define('_MD_NKFISH_TAB_RECOMMENDER', 'Recommended by: ');
 define('_MD_NKFISH_TAB_EDITOR_OFF_LABEL', 'Disabled');
+define('_MD_NKFISH_TAB_NEW_WINDOW_HINT', '(opens in new window)');
 
 // Like button on card items
 define('_MD_NKFISH_TAB_LIKE_LABEL', 'Like (currently %d likes)');

@@ -5,13 +5,14 @@ namespace XoopsModules\Nkfish_tab;
 /**
  * 頁籤管理（後台）。validate 是純函式，可在 CLI 測試；其餘碰資料庫。
  * 輸入陣列鍵：title、sort、enabled、pass、clear、columns（每列欄數 1–6；沒給時新增用 3、修改維持原值）、
+ * layout（項目版面 mixed／columns；沒給時新增用 mixed、修改維持原值）、
  * content_type（items／html；沒給時新增用 items、修改維持原值）、html_content（存入前經 Html::clean 過濾；沒給時新增為空字串、修改維持原值）。
  */
 final class Tab
 {
     const TITLE_MAX = 100;
 
-    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、columns_invalid、content_type_invalid、html_too_long */
+    /** 驗證輸入，回傳錯誤碼陣列（空陣列表示通過）：title_required、title_too_long、columns_invalid、layout_invalid、content_type_invalid、html_too_long */
     public static function validate(array $in): array
     {
         $errors = [];
@@ -23,6 +24,9 @@ final class Tab
         }
         if (array_key_exists('columns', $in) && !Rules::validColumns($in['columns'])) {
             $errors[] = 'columns_invalid';
+        }
+        if (array_key_exists('layout', $in) && !Rules::validTabLayout((string) $in['layout'])) {
+            $errors[] = 'layout_invalid';
         }
         if (array_key_exists('content_type', $in) && !in_array($in['content_type'], Rules::TAB_CONTENT_TYPES, true)) {
             $errors[] = 'content_type_invalid';
@@ -124,10 +128,10 @@ final class Tab
         $hash = Rules::passHashFor('', (string) ($in['pass'] ?? ''), false);
         $type = (string) ($in['content_type'] ?? 'items');
         // html_content 為 mediumtext 無預設值，嚴格模式下必須明確寫入
-        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`, `columns`, `content_type`, `html_content`) VALUES ('
+        $sql = 'INSERT INTO `' . self::table('tab') . '` (`zone_id`, `title`, `pass_hash`, `sort`, `enabled`, `columns`, `layout`, `content_type`, `html_content`) VALUES ('
             . (int) $zoneId . ", '" . $db->escape(trim((string) $in['title'])) . "', '" . $db->escape($hash) . "', "
             . self::sortValue($in['sort'] ?? 0) . ', ' . (empty($in['enabled']) ? 0 : 1) . ', ' . (int) ($in['columns'] ?? 3)
-            . ", '" . $db->escape($type) . "', '" . $db->escape($html ?? '') . "')";
+            . ", '" . $db->escape((string) ($in['layout'] ?? 'mixed')) . "', '" . $db->escape($type) . "', '" . $db->escape($html ?? '') . "')";
         if (!$db->queryF($sql)) {
             return ['ok' => false, 'errors' => ['db_error'], 'id' => 0];
         }
@@ -135,7 +139,7 @@ final class Tab
         return ['ok' => true, 'errors' => [], 'id' => (int) $db->getInsertId()];
     }
 
-    /** 快速新增：只給名稱，排序排在該專區最後（最大 sort＋1，上限 32767），啟用，每列 3 欄，不設密碼；回傳同 store */
+    /** 快速新增：只給名稱，排序排在該專區最後（最大 sort＋1，上限 32767），啟用，每列 3 欄、依各項目樣式，不設密碼；回傳同 store */
     public static function quickStore(int $zoneId, string $title): array
     {
         $db = $GLOBALS['xoopsDB'];
@@ -164,6 +168,9 @@ final class Tab
         $db = $GLOBALS['xoopsDB'];
         $hash = Rules::passHashFor((string) ($cur['pass_hash'] ?? ''), (string) ($in['pass'] ?? ''), !empty($in['clear']));
         $extra = '';
+        if (array_key_exists('layout', $in)) {
+            $extra .= ", `layout` = '" . $db->escape((string) $in['layout']) . "'";
+        }
         if (array_key_exists('content_type', $in)) {
             $extra .= ", `content_type` = '" . $db->escape((string) $in['content_type']) . "'";
         }

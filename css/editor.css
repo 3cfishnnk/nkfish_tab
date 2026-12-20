@@ -51,6 +51,10 @@
 .ntbe-handle { display: inline-block; flex: 0 0 auto; padding: .45rem .5rem; color: #475569; cursor: grab; line-height: 1; }
 .ntbe-handle:active { cursor: grabbing; }
 .ntbe-preview .ntbe-handle { padding: 0 .4rem 0 0; }
+/* 分欄清單：把手與標題同一行 */
+.ntbe-preview .ntb-col-item { display: flex; align-items: center; }
+.ntbe-preview .ntb-col-item > .ntbe-handle { padding: 0 0 0 .5rem; }
+.ntbe-preview .ntb-col-item > .ntb-col-link, .ntbe-preview .ntb-col-item > .ntb-col-text { flex: 1 1 auto; min-width: 0; }
 .ntbe-ghost { opacity: .4; }
 
 /* 按鈕 */

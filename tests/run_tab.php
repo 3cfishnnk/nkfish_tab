@@ -39,6 +39,13 @@ check('前後空白不算長度', [], Tab::validate(['title' => ' ' . str_repeat
 check('欄數 6 合法', [], Tab::validate(['title' => 'a', 'columns' => '6']));
 check('欄數 7 不合法', ['columns_invalid'], Tab::validate(['title' => 'a', 'columns' => '7']));
 check('欄數空字串不合法', ['columns_invalid'], Tab::validate(['title' => 'a', 'columns' => '']));
+foreach (['mixed', 'columns'] as $l) {
+    check('版面 ' . $l . ' 合法', [], Tab::validate(['title' => 'a', 'layout' => $l]));
+}
+// spectra-scenario: tab-item-style / Invalid layout rejected
+foreach (['grid', 'Columns', ''] as $l) {
+    check('版面 ' . var_export($l, true) . ' 不合法', ['layout_invalid'], Tab::validate(['title' => 'a', 'layout' => $l]));
+}
 check('欄數與標題都錯', ['title_required', 'columns_invalid'], Tab::validate(['title' => '', 'columns' => 'abc']));
 
 echo "pass=$pass fail=$fail\n";

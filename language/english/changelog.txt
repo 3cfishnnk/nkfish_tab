@@ -1,3 +1,9 @@
+Categorized Links 1.12.0 (released 2026/12/20)
+==============================================
+1. Tabs have a new "Item layout" setting with a "Column list" option: titles only, filled from top to bottom into columns separated by vertical lines, for tabs with many links; item styles are kept and can be restored at any time
+2. New zone tab color: Brown
+3. After updating, press "Update" in the module manager; existing tabs look the same
+
 Categorized Links 1.11.0 (released 2026/12/10)
 ==============================================
 1. Zones can be set as "Hidden": they are left out of the module front zone list and site search, but anyone with the address can still open them (set a passcode if a zone must stay private)

@@ -13,9 +13,12 @@ final class Rules
     const STYLES = ['text', 'button', 'card', 'image_card', 'tile'];
     const COLORS = ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'teal', 'gray'];
 
-    // 專區頁籤列樣式（四種）與頁籤色票（九色，獨立於項目色票 COLORS）
+    // 專區頁籤列樣式（四種）與頁籤色票（十色，獨立於項目色票 COLORS）
     const TAB_STYLES = ['folder', 'underline', 'topline', 'topline_fade'];
-    const TAB_COLORS = ['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate'];
+    const TAB_COLORS = ['blue', 'indigo', 'purple', 'magenta', 'red', 'orange', 'green', 'teal', 'slate', 'brown'];
+
+    // 頁籤項目版面：mixed 依各項目樣式（預設）、columns 分欄清單（整個頁籤只顯示標題）
+    const TAB_LAYOUTS = ['mixed', 'columns'];
 
     // 頁籤內容類型（項目清單／HTML 頁面）與 HTML 內容長度上限（字元）
     const TAB_CONTENT_TYPES = ['items', 'html'];
@@ -73,7 +76,13 @@ final class Rules
         return in_array($style, self::TAB_STYLES, true);
     }
 
-    /** 頁籤列色票：九色 key 或空字串（空字串表示用樣式預設色） */
+    /** 頁籤項目版面必須是 mixed 或 columns（嚴格比對，空字串不算） */
+    public static function validTabLayout(string $layout): bool
+    {
+        return in_array($layout, self::TAB_LAYOUTS, true);
+    }
+
+    /** 頁籤列色票：十色 key 或空字串（空字串表示用樣式預設色） */
     public static function validTabColor(string $color): bool
     {
         return $color === '' || in_array($color, self::TAB_COLORS, true);

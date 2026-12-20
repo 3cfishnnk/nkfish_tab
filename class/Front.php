@@ -43,7 +43,7 @@ final class Front
         $zoneId = (int) $zoneId;
         $tabT = self::table('nkfish_tab_tab');
         $itemT = self::table('nkfish_tab_item');
-        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort`, `columns`, `content_type`, `html_content` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
+        $tabs = self::fetchAll('SELECT `tab_id`, `title`, `pass_hash`, `sort`, `columns`, `layout`, `content_type`, `html_content` FROM `' . $tabT . '` WHERE `zone_id` = ' . $zoneId . ' AND `enabled` = 1 ORDER BY `sort`, `tab_id`');
         if (!$tabs) {
             return [];
         }
@@ -172,7 +172,28 @@ final class Front
         return $groups;
     }
 
-    /** 頁籤與項目分組（content_type 不合法視為 items；html 頁籤只有未上鎖時才帶 html，且 items 為空）：頁籤、項目各自排序，項目掛到所屬頁籤的 items（另有 groups：連續同樣式分段）；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
+    /**
+     * 依頁籤的項目版面分組：columns 時整個頁籤為單一 columns 群組（沒有項目時為空陣列）；
+     * 其他值（mixed 或不認得的值）依樣式分組，同 groupByStyle。
+     */
+    public static function layoutGroups(array $items, string $layout): array
+    {
+        if ($layout === 'columns') {
+            return $items ? [['style' => 'columns', 'items' => array_values($items)]] : [];
+        }
+
+        return self::groupByStyle($items);
+    }
+
+    /** 資料庫的版面值；不認得的值當 mixed */
+    public static function layoutOf($value): string
+    {
+        $layout = (string) $value;
+
+        return Rules::validTabLayout($layout) ? $layout : 'mixed';
+    }
+
+    /** 頁籤與項目分組（content_type 不合法視為 items；html 頁籤只有未上鎖時才帶 html，且 items 為空）：頁籤、項目各自排序，項目掛到所屬頁籤的 items（另有 groups：依頁籤版面 layout 分段，見 layoutGroups）；$lockedTabIds 內的頁籤 locked=true 且 items 為空 */
     public static function group(array $tabs, array $items, array $lockedTabIds = []): array
     {
         $by = [];
@@ -194,16 +215,18 @@ final class Front
             $isLocked = in_array($tid, $lockedTabIds, true);
             $isHtml = isset($htmlTabIds[$tid]);
             $tabItems = $isHtml ? [] : ($by[$tid] ?? []);
+            $layout = self::layoutOf($t['layout'] ?? 'mixed');
             $out[] = [
                 'tab_id' => $tid,
                 'title' => (string) $t['title'],
                 'has_pass' => (string) ($t['pass_hash'] ?? '') !== '',
                 'locked' => $isLocked,
                 'columns' => Rules::validColumns($t['columns'] ?? 3) ? (int) ($t['columns'] ?? 3) : 3,
+                'layout' => $layout,
                 'content_type' => $isHtml ? 'html' : 'items',
                 'html' => ($isHtml && !$isLocked) ? (string) ($t['html_content'] ?? '') : '',
                 'items' => $tabItems,
-                'groups' => self::groupByStyle($tabItems),
+                'groups' => self::layoutGroups($tabItems, $layout),
             ];
         }
 
